@@ -4,176 +4,255 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Cloud Boy: The Nine Worlds</title>
-<meta name="description" content="Play as Oliver — Cloud Boy — across the Nine Worlds. Run the floating isles of Stratopia, explore the ancient ruins of Trotopia, and restore the kingdom of clouds. Keyboard, touch, Xbox/PlayStation controller, and VR.">
+<meta name="description" content="Play as Oliver — Cloud Boy — across all Nine Worlds. Explore the ruins of Trotopia, restore the cloud kingdom of Stratopia, and journey to the Heavens to face Lord Nero. Browser, touch, Xbox/PlayStation controller and VR on Meta Quest.">
+<meta property="og:title" content="Cloud Boy: The Nine Worlds">
+<meta property="og:description" content="A connected browser & VR adventure across all Nine Worlds.">
+<meta property="og:image" content="art/hero.jpg">
 <style>
-  :root{--gold:#ffd45a;--teal:#8affd8;--ink:#08131f;}
+  :root{--gold:#ffd45a;--teal:#8affd8;--ink:#08131f;--sky:#67d4ff;}
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{min-height:100%;}
   body{font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif;color:#eef7ff;
-    background:
-      radial-gradient(1200px 700px at 50% -8%, #4a95d6 0%, #1d4d7c 42%, #0c2740 78%, #071018 100%);
+    background:radial-gradient(1200px 700px at 50% -8%, #4a95d6 0%, #1d4d7c 42%, #0c2740 78%, #071018 100%);
     overflow-x:hidden;min-height:100vh;}
-  /* drifting clouds */
   .cloud{position:fixed;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,0));
-    filter:blur(2px);opacity:.5;pointer-events:none;z-index:0;animation:drift linear infinite;}
-  @keyframes drift{from{transform:translateX(-20vw);}to{transform:translateX(120vw);}}
-  .wrap{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding:40px 20px 80px;}
-  header{text-align:center;margin-bottom:34px;}
-  .kicker{font-size:13px;letter-spacing:4px;color:var(--teal);text-transform:uppercase;font-weight:bold;opacity:.9;}
-  h1{font-size:clamp(38px,8vw,78px);line-height:.95;margin:6px 0 4px;letter-spacing:1px;
+    filter:blur(2px);opacity:.45;pointer-events:none;z-index:0;animation:drift linear infinite;}
+  @keyframes drift{from{transform:translateX(-24vw);}to{transform:translateX(124vw);}}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative;min-height:min(92vh,760px);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:60px 20px 40px;overflow:hidden;}
+  .hero-bg{position:absolute;inset:0;z-index:0;background-image:url('art/hero.jpg');background-size:cover;background-position:center;
+    transform:scale(1.06);filter:saturate(1.05);}
+  .hero-bg:after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(7,16,24,.45) 0%,rgba(7,16,24,.2) 40%,rgba(7,16,24,.72) 82%,#071018 100%);}
+  .hero-in{position:relative;z-index:2;max-width:860px;}
+  .kicker{font-size:13px;letter-spacing:5px;color:var(--teal);text-transform:uppercase;font-weight:bold;text-shadow:0 2px 12px #000a;}
+  h1{font-size:clamp(46px,11vw,120px);line-height:.9;margin:8px 0 2px;letter-spacing:2px;font-weight:900;
     background:linear-gradient(180deg,#fff,#bfe6ff);-webkit-background-clip:text;background-clip:text;color:transparent;
-    text-shadow:0 0 40px rgba(130,220,255,.35);}
-  .sub{font-size:clamp(15px,3.4vw,22px);color:var(--gold);font-weight:bold;}
-  .lede{max-width:640px;margin:14px auto 0;color:#cfe6f7;font-size:15px;line-height:1.6;}
-  .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:22px;}
-  .btn{cursor:pointer;border:none;border-radius:14px;padding:14px 26px;font:bold 16px 'Trebuchet MS';text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
-  .btn.play{background:linear-gradient(180deg,#67d4ff,#2aa6e6);color:#06243a;box-shadow:0 10px 26px rgba(12,160,255,.3),0 3px 8px #0006;}
-  .btn.play:hover{filter:brightness(1.07);}
-  .btn.ghost{background:rgba(255,255,255,.08);color:#dff2ff;border:1px solid #ffffff33;}
-  .progress{margin-top:16px;font-size:13px;color:#aacbe2;}
+    filter:drop-shadow(0 4px 30px rgba(80,180,255,.55));}
+  .sub{font-size:clamp(17px,4vw,30px);color:var(--gold);font-weight:bold;letter-spacing:1px;text-shadow:0 2px 14px #000b;}
+  .lede{max-width:620px;margin:16px auto 0;color:#e7f3ff;font-size:clamp(14px,2.6vw,17px);line-height:1.6;text-shadow:0 2px 10px #000a;}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:26px;}
+  .btn{cursor:pointer;border:none;border-radius:14px;padding:15px 28px;font:bold 16px 'Trebuchet MS';text-decoration:none;
+    display:inline-flex;align-items:center;gap:9px;transition:transform .12s,filter .12s;}
+  .btn:active{transform:translateY(1px) scale(.99);}
+  .btn.play{background:linear-gradient(180deg,#67d4ff,#2aa6e6);color:#06243a;box-shadow:0 12px 30px rgba(12,160,255,.42),0 3px 8px #0007;}
+  .btn.play:hover{filter:brightness(1.08);}
+  .btn.gold{background:linear-gradient(180deg,#ffe08a,#f0b53c);color:#3a2706;box-shadow:0 12px 30px rgba(240,180,60,.34),0 3px 8px #0007;}
+  .btn.ghost{background:rgba(255,255,255,.12);color:#eaf7ff;border:1px solid #ffffff3a;backdrop-filter:blur(5px);}
+  .btn.ghost:hover{background:rgba(255,255,255,.2);}
+  .progress{margin-top:18px;font-size:13px;color:#dbeafe;text-shadow:0 1px 8px #000a;}
   .progress b{color:var(--gold);}
-  /* chapters */
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:40px;}
+  .hint{color:#cfe6f7;font-size:12.5px;margin-top:10px;text-shadow:0 1px 8px #000a;}
+  .scrolldn{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:2;color:#dfeffb;font-size:22px;opacity:.8;animation:bob 1.8s ease-in-out infinite;text-decoration:none;}
+  @keyframes bob{0%,100%{transform:translate(-50%,0);}50%{transform:translate(-50%,7px);}}
+
+  .wrap{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding:10px 20px 80px;}
+  .section-h{margin:52px 0 4px;font-size:13px;letter-spacing:3px;color:#9fc6e2;text-transform:uppercase;font-weight:bold;text-align:center;}
+  .section-sub{text-align:center;color:#b9d4e8;font-size:14px;margin:0 auto 10px;max-width:620px;line-height:1.5;}
+
+  /* ---------- JOURNEY STRIP ---------- */
+  .journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:22px;}
+  .jcard{border-radius:16px;overflow:hidden;background:#0e2742;border:1px solid #ffffff1a;box-shadow:0 14px 34px #00000055;}
+  .jcard .ji{height:150px;background-size:cover;background-position:center;}
+  .jcard .jb{padding:12px 15px 16px;}
+  .jcard .jt{font-weight:bold;color:var(--teal);font-size:13px;letter-spacing:.5px;margin-bottom:4px;}
+  .jcard .jd{font-size:12.5px;color:#c6ddee;line-height:1.5;}
+
+  /* ---------- WORLD CARDS ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:22px;}
   .card{position:relative;border-radius:18px;overflow:hidden;background:#0e2742;border:1px solid #ffffff1a;
-    box-shadow:0 18px 40px #00000055;transition:transform .15s, box-shadow .15s;text-decoration:none;color:inherit;display:block;}
-  .card:hover{transform:translateY(-4px);box-shadow:0 26px 54px #00000066;}
-  .thumb{height:150px;position:relative;overflow:hidden;}
-  .thumb canvas{position:absolute;inset:0;width:100%;height:100%;}
+    box-shadow:0 18px 40px #00000055;transition:transform .15s,box-shadow .15s;text-decoration:none;color:inherit;display:block;}
+  .card:hover{transform:translateY(-4px);box-shadow:0 26px 54px #00000070;}
+  .thumb{height:158px;position:relative;overflow:hidden;}
+  .thumb canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
   .num{position:absolute;top:10px;left:12px;z-index:2;font-size:12px;font-weight:bold;letter-spacing:2px;
-    background:rgba(8,18,30,.55);padding:4px 10px;border-radius:999px;color:#cfe6f7;}
+    background:rgba(8,18,30,.6);padding:4px 10px;border-radius:999px;color:#eaf7ff;}
   .done{position:absolute;top:10px;right:12px;z-index:2;background:var(--teal);color:#06321f;font-weight:bold;
     font-size:12px;padding:4px 10px;border-radius:999px;display:none;}
   .card.complete .done{display:block;}
-  .body{padding:16px 18px 20px;}
+  .body{padding:15px 18px 20px;}
   .wtitle{font-size:20px;font-weight:bold;margin-bottom:2px;}
   .wtag{font-size:12px;color:var(--teal);font-weight:bold;letter-spacing:1px;margin-bottom:8px;}
-  .wdesc{font-size:13.5px;color:#c6ddee;line-height:1.5;min-height:58px;}
+  .wdesc{font-size:13.5px;color:#c6ddee;line-height:1.5;min-height:60px;}
   .wmeta{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;}
   .chip{font-size:11px;background:#ffffff14;border:1px solid #ffffff22;padding:4px 9px;border-radius:999px;color:#dbeefc;}
   .playrow{margin-top:14px;display:flex;align-items:center;gap:8px;color:var(--gold);font-weight:bold;font-size:14px;}
-  /* locked / soon */
-  .card.locked{opacity:.55;pointer-events:none;}
-  .card.soon{opacity:.6;}
-  .soonlabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;
-    background:rgba(8,18,30,.35);font-weight:bold;letter-spacing:2px;color:#dbeefc;font-size:13px;}
-  .section-h{margin:46px 0 6px;font-size:13px;letter-spacing:3px;color:#8fb8d6;text-transform:uppercase;font-weight:bold;text-align:center;}
-  footer{text-align:center;margin-top:44px;color:#88a6bf;font-size:12px;line-height:1.7;}
+
+  footer{text-align:center;margin-top:50px;color:#88a6bf;font-size:12px;line-height:1.7;}
   footer b{color:#bcd9ee;}
-  .hint{text-align:center;color:#9fc3dd;font-size:12.5px;margin-top:8px;}
+
+  /* ---------- TRAILER LIGHTBOX ---------- */
+  .modal{position:fixed;inset:0;z-index:9999;background:rgba(4,10,16,.9);display:none;align-items:center;justify-content:center;padding:20px;}
+  .modal.open{display:flex;}
+  .modal video{max-width:min(960px,96vw);max-height:86vh;border-radius:14px;box-shadow:0 30px 80px #000c;background:#000;}
+  .modal .x{position:absolute;top:16px;right:20px;font-size:30px;color:#fff;cursor:pointer;background:none;border:none;line-height:1;}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-in">
     <div class="kicker">PenGame Publishing presents</div>
     <h1>CLOUD BOY</h1>
     <div class="sub">The Nine Worlds</div>
-    <p class="lede">Oliver Johnson becomes Cloud Boy — master of the atmosphere. Run the floating isles of Stratopia, uncover the buried ruins of the Hidden Earth, and restore color to the kingdom of clouds. One adventure, many worlds.</p>
+    <p class="lede">Oliver Johnson falls through the sky and becomes <b>Cloud Boy</b> — master of the atmosphere. Explore the buried ruins of the Hidden Earth, restore the radiant kingdom of Stratopia, and journey world by world to the Heavens to face Lord Nero. One connected adventure, nine worlds.</p>
     <div class="bar">
-      <a class="btn play" id="storyBtn" href="#">▶ <span id="storyLabel">Begin the Story</span></a>
-      <a class="btn ghost" id="freeBtn" href="#freeplay">Free Play</a>
+      <a class="btn play" id="storyBtn" href="trotopia/index.html">▶ <span id="storyLabel">Begin the Adventure</span></a>
+      <button class="btn gold" id="trailerBtn">✦ Watch the Trailer</button>
+      <a class="btn ghost" href="#worlds">Explore the Worlds ↓</a>
     </div>
     <div class="progress" id="progress"></div>
-    <div class="hint">Keyboard · Touch · Xbox &amp; PlayStation controllers · VR on Meta Quest (tap “Enter VR” inside a world)</div>
-  </header>
+    <div class="hint">Keyboard · Touch · Xbox &amp; PlayStation controllers · VR on Meta Quest — press Ⓐ on a controller to begin</div>
+  </div>
+  <a class="scrolldn" href="#worlds">⌄</a>
+</section>
 
-  <div class="section-h">Story Chapters — the full adventure</div>
+<div class="wrap">
+  <div class="section-h">Oliver's Journey</div>
+  <div class="section-sub">From an ordinary kid chased through the clouds to the hero who holds the Nine Worlds together.</div>
+  <div class="journey" id="journey"></div>
+
+  <div class="section-h" id="worlds">The Nine Worlds — all playable</div>
+  <div class="section-sub">Each world is its own full level: explore, recover the Cloud Relics, use its unique power, and defeat its guardian. Your progress is saved on this device.</div>
   <div class="grid" id="chapters"></div>
-
-  <div class="section-h" id="freeplay">The Nine Worlds — rolling out next</div>
-  <div class="grid" id="soon"></div>
 
   <div class="section-h">Bonus</div>
   <div class="grid" id="bonus"></div>
 
   <footer>
-    <b>Cloud Boy: The Nine Worlds</b> — a connected browser & VR adventure.<br>
-    Your progress is saved on this device. Built by PenGame Publishing.
+    <b>Cloud Boy: The Nine Worlds</b> — a connected browser &amp; VR adventure.<br>
+    Built by PenGame Publishing · Concept art &amp; trailer from the Cloud Boy production.
   </footer>
 </div>
 
+<div class="modal" id="modal">
+  <button class="x" id="modalX">×</button>
+  <video id="trailer" controls playsinline preload="none" poster="art/hero.jpg">
+    <source src="art/trailer.mp4" type="video/mp4">
+  </video>
+</div>
+
 <script>
-/* ---------- chapter data ---------- */
-const CHAPTERS=[
-  {id:'trotopia', num:'CHAPTER I', title:'Trotopia — The Hidden Earth', tag:'Ancient Ruins',
-   desc:'Explore overgrown observatory ruins and buried sky-temples. Recover the Cloud Relics and use Cloud Sense to reveal the hidden path to the Sky Temple — then face the Faded Guardian and claim the Cloud Core Fragment.',
-   chips:['Open exploration','Cloud Sense','Boss','VR'], url:'trotopia/index.html', sky:['#5f7f93','#e7dcbe']},
-  {id:'stratopia', num:'CHAPTER II', title:'Stratopia — Kingdom of the Clouds', tag:'Restore the Color',
-   desc:'Cross waterfall terraces and floating isles, relight the three Sigils at the Colorwell, and drive back the Corrupted Sky Guardian to restore the radiant cloud kingdom.',
-   chips:['Open exploration','Sigils','Boss','VR'], url:'stratopia/index.html', sky:['#2b6fc4','#dfeffb']},
-];
-const SOON=[
-  {num:'III',title:'Thermesia',tag:'The Land of Gold — Golden Touch'},
-  {num:'IV',title:'Inesia',tag:'The World of Mystery — Mirage'},
-  {num:'V',title:'Magnopia',tag:'Science & Quantum Sky'},
-  {num:'VI',title:'Mesopia',tag:'Land of Abundance — Growth Shift'},
-  {num:'VII',title:'Extopia',tag:'Land of the Banished — Shadow Cloud'},
-  {num:'VIII',title:'The Core',tag:'Inner World — Core Pulse'},
-  {num:'IX',title:'The Heavens',tag:'The final world — Lord Nero'},
+/* ---------- all nine worlds (story order) ---------- */
+const WORLDS=[
+ {id:'trotopia', rn:'I', title:'Trotopia', tag:'The Hidden Earth · Cloud Sense',
+  desc:'Overgrown observatory ruins prove humans once walked the Nine Worlds. Recover the Cloud Relics and use Cloud Sense to reveal the hidden path to the Sky Temple — then face the Faded Guardian.',
+  chips:['Explore','Cloud Sense','Boss','VR'], url:'trotopia/index.html', top:'#5f7f93', bot:'#e7dcbe'},
+ {id:'stratopia', rn:'II', title:'Stratopia', tag:'Kingdom of the Clouds · Restore the Color',
+  desc:'Cross waterfall terraces and floating isles, relight the three Sigils at the Colorwell, and drive back the Corrupted Sky Guardian to restore the radiant cloud kingdom.',
+  chips:['Explore','Sigils','Boss','VR'], url:'stratopia/index.html', top:'#2b6fc4', bot:'#dfeffb'},
+ {id:'thermesia', rn:'III', title:'Thermesia', tag:'The Land of Gold · Golden Touch',
+  desc:'A blinding realm where everything hardens to gold. Master the Golden Touch, gather the relics across molten-amber plateaus, and best the guardian of the gilded sky.',
+  chips:['Explore','Golden Touch','Boss','VR'], url:'thermesia/index.html', top:'#5a6fa0', bot:'#f0dca0'},
+ {id:'inesia', rn:'IV', title:'Inesia', tag:'The World of Mystery · Mirage',
+  desc:'Nothing is quite where it seems. See through the Mirage, find the true paths between illusions, and uncover the relics hidden inside the violet haze.',
+  chips:['Explore','Mirage','Boss','VR'], url:'inesia/index.html', top:'#2a1f55', bot:'#cfc0e8'},
+ {id:'magnopia', rn:'V', title:'Magnopia', tag:'World of Science · Quantum Sky',
+  desc:'A world of magnetism and quantum light. Bend the Quantum Sky, ride the fields between floating machines, and shut down its runaway guardian.',
+  chips:['Explore','Quantum','Boss','VR'], url:'magnopia/index.html', top:'#0e2340', bot:'#a0d8e8'},
+ {id:'mesopia', rn:'VI', title:'Mesopia', tag:'Land of Abundance · Growth Shift',
+  desc:'Endless overgrowth and teeming life. Use the Growth Shift to raise platforms from seed, climb the living terraces, and calm the overgrown guardian.',
+  chips:['Explore','Growth Shift','Boss','VR'], url:'mesopia/index.html', top:'#2f8ad8', bot:'#e0f0c8'},
+ {id:'extopia', rn:'VII', title:'Extopia', tag:'Land of the Banished · Shadow Cloud',
+  desc:'The cold exile-world of shadow. Walk the Shadow Cloud, recover what the banished left behind, and face the darkness that rules the broken isles.',
+  chips:['Explore','Shadow Cloud','Boss','VR'], url:'extopia/index.html', top:'#121626', bot:'#6a6a8a'},
+ {id:'core', rn:'VIII', title:'The Core', tag:'Inner World · Core Pulse',
+  desc:'Deep in the molten heart of the worlds. Time the Core Pulse, leap the lava terraces, and withstand the guardian of the burning inner sky.',
+  chips:['Explore','Core Pulse','Boss','VR'], url:'core/index.html', top:'#3a1410', bot:'#d87a3a'},
+ {id:'heavens', rn:'IX', title:'The Heavens', tag:'The Final World · Lord Nero',
+  desc:'The last ascent. Gather every power Oliver has earned, climb the celestial isles, and face Lord Nero for the Celestial Crown — and the fate of the Nine Worlds.',
+  chips:['Finale','All powers','Lord Nero','VR'], url:'heavens/index.html', top:'#0a0a2a', bot:'#a0a0e0'},
 ];
 const BONUS={id:'battle',title:'Sky Run: Battle for Stratopia',tag:'Bonus Arcade',
   desc:'A fast platforming dash across eight floating isles as the storm gathers over the crest. Run, sprint and jump for your best time.',
-  chips:['Arcade','Controller','Best time'],url:'battle/index.html',sky:['#3b8ad8','#a9def6']};
+  chips:['Arcade','Controller','Best time'],url:'battle/index.html',top:'#3b8ad8',bot:'#a9def6'};
+
+const JOURNEY=[
+ {img:'art/journey3.jpg',t:'Chased through the sky',d:'Menacing cloud-monsters drive Oliver across the open sky.'},
+ {img:'art/journey1.jpg',t:'Friends in the clouds',d:'He meets the quirky cloud creatures who show him the way.'},
+ {img:'art/journey2.jpg',t:'Learning to cloud-surf',d:'Oliver masters the atmosphere and becomes Cloud Boy.'},
+ {img:'art/journey4.jpg',t:'Across the Nine Worlds',d:'From Stratopia onward, his journey knits the worlds back together.'},
+];
+
 const KEY='cloudboy:done:';
 function done(id){try{return localStorage.getItem(KEY+id)==='1';}catch(e){return false;}}
 
-/* ---------- mini sky thumbnails (canvas) ---------- */
-function paintThumb(cv,c1,c2){const x=cv.getContext('2d');const w=cv.width=cv.clientWidth||400,h=cv.height=150;
-  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,w,h);
-  x.globalAlpha=.85;for(let i=0;i<7;i++){const cx=Math.random()*w,cy=30+Math.random()*90,r=20+Math.random()*34;
-    const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,'rgba(255,255,255,.9)');rg.addColorStop(1,'rgba(255,255,255,0)');
+/* ---------- rich sky thumbnail (gradient + sun + clouds + island) ---------- */
+function paintThumb(cv,top,bot){
+  const x=cv.getContext('2d');const w=cv.width=(cv.clientWidth||400)*(window.devicePixelRatio>1?1.3:1),h=cv.height=158*(window.devicePixelRatio>1?1.3:1);
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,w,h);
+  // sun glow
+  const sx=w*0.76,sy=h*0.3;const sg=x.createRadialGradient(sx,sy,0,sx,sy,h*0.5);
+  sg.addColorStop(0,'rgba(255,250,228,.85)');sg.addColorStop(1,'rgba(255,250,228,0)');x.fillStyle=sg;x.fillRect(0,0,w,h);
+  // clouds
+  for(let i=0;i<6;i++){const cx=Math.random()*w,cy=h*0.18+Math.random()*h*0.5,r=h*0.09+Math.random()*h*0.16;
+    const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,'rgba(255,255,255,.8)');rg.addColorStop(1,'rgba(255,255,255,0)');
     x.fillStyle=rg;x.beginPath();x.arc(cx,cy,r,0,6.28);x.fill();}
-  // sun
-  const sg=x.createRadialGradient(w*0.2,34,0,w*0.2,34,50);sg.addColorStop(0,'rgba(255,248,220,.95)');sg.addColorStop(1,'rgba(255,248,220,0)');
-  x.fillStyle=sg;x.beginPath();x.arc(w*0.2,34,50,0,6.28);x.fill();x.globalAlpha=1;}
+  // floating island silhouette
+  function isle(cx,cy,sc,alpha){x.save();x.globalAlpha=alpha;x.fillStyle='rgba(10,22,34,.85)';
+    x.beginPath();x.ellipse(cx,cy,34*sc,9*sc,0,0,6.28);x.fill();
+    x.beginPath();x.moveTo(cx-30*sc,cy);x.lineTo(cx,cy+30*sc);x.lineTo(cx+30*sc,cy);x.closePath();x.fill();
+    x.fillStyle='rgba(120,200,150,.5)';x.beginPath();x.ellipse(cx,cy-2*sc,34*sc,7*sc,0,0,6.28);x.fill();x.restore();}
+  isle(w*0.3,h*0.72,1.0,.95);isle(w*0.66,h*0.56,0.6,.7);
+}
 
-/* ---------- render chapters ---------- */
+/* ---------- render worlds ---------- */
 const chapEl=document.getElementById('chapters');
-let firstIncomplete=null, allDone=true;
-CHAPTERS.forEach((c,i)=>{
-  const isDone=done(c.id); if(!isDone){allDone=false; if(firstIncomplete===null)firstIncomplete=c;}
+let firstIncomplete=null, doneCount=0;
+WORLDS.forEach(c=>{
+  const isDone=done(c.id); if(isDone)doneCount++; else if(firstIncomplete===null)firstIncomplete=c;
   const a=document.createElement('a');a.className='card'+(isDone?' complete':'');a.href=c.url;
-  a.innerHTML=`<div class="thumb"><canvas></canvas><span class="num">${c.num}</span><span class="done">✓ Done</span></div>
+  a.innerHTML=`<div class="thumb"><canvas></canvas><span class="num">${c.rn}</span><span class="done">✓ Cleared</span></div>
     <div class="body"><div class="wtitle">${c.title}</div><div class="wtag">${c.tag}</div>
     <div class="wdesc">${c.desc}</div>
     <div class="wmeta">${c.chips.map(k=>`<span class="chip">${k}</span>`).join('')}</div>
-    <div class="playrow">▶ Play chapter</div></div>`;
+    <div class="playrow">▶ Play world</div></div>`;
   chapEl.appendChild(a);
-  paintThumb(a.querySelector('canvas'),c.sky[0],c.sky[1]);
+  requestAnimationFrame(()=>paintThumb(a.querySelector('canvas'),c.top,c.bot));
 });
 
-/* soon cards */
-const soonEl=document.getElementById('soon');
-SOON.forEach(s=>{const d=document.createElement('div');d.className='card soon';
-  d.innerHTML=`<div class="thumb"><canvas></canvas><span class="num">CHAPTER ${s.num}</span><div class="soonlabel">COMING SOON</div></div>
-    <div class="body"><div class="wtitle">${s.title}</div><div class="wtag">${s.tag}</div></div>`;
-  soonEl.appendChild(d);paintThumb(d.querySelector('canvas'),'#3a5a74','#9fb8c9');});
-
-/* bonus card */
+/* bonus */
 const bonusEl=document.getElementById('bonus');
 (function(){const c=BONUS;const a=document.createElement('a');a.className='card'+(done(c.id)?' complete':'');a.href=c.url;
   a.innerHTML=`<div class="thumb"><canvas></canvas><span class="num">BONUS</span><span class="done">✓ Done</span></div>
   <div class="body"><div class="wtitle">${c.title}</div><div class="wtag">${c.tag}</div><div class="wdesc">${c.desc}</div>
   <div class="wmeta">${c.chips.map(k=>`<span class="chip">${k}</span>`).join('')}</div><div class="playrow">▶ Play arcade</div></div>`;
-  bonusEl.appendChild(a);paintThumb(a.querySelector('canvas'),c.sky[0],c.sky[1]);})();
+  bonusEl.appendChild(a);requestAnimationFrame(()=>paintThumb(a.querySelector('canvas'),c.top,c.bot));})();
 
-/* progress + story button */
-const target=firstIncomplete||CHAPTERS[0];
-document.getElementById('storyLabel').textContent=firstIncomplete?('Continue — '+firstIncomplete.title.split(' —')[0].split(':')[0]):'Begin the Story';
+/* journey strip */
+const jEl=document.getElementById('journey');
+JOURNEY.forEach(j=>{const d=document.createElement('div');d.className='jcard';
+  d.innerHTML=`<div class="ji" style="background-image:url('${j.img}')"></div><div class="jb"><div class="jt">${j.t}</div><div class="jd">${j.d}</div></div>`;
+  jEl.appendChild(d);});
+
+/* progress + CTA */
+const target=firstIncomplete||WORLDS[0];
 document.getElementById('storyBtn').href=target.url;
-const doneCount=CHAPTERS.filter(c=>done(c.id)).length;
-document.getElementById('progress').innerHTML = allDone
-  ? '★ <b>Adventure complete</b> — free-play any world below, any time.'
-  : `Chapters cleared: <b>${doneCount} / ${CHAPTERS.length}</b> · your journey is saved on this device.`;
-if(allDone)document.getElementById('storyLabel').textContent='Replay the Story';
-</script>
+const sl=document.getElementById('storyLabel');
+if(doneCount===0)sl.textContent='Begin the Adventure';
+else if(doneCount>=WORLDS.length)sl.textContent='Replay from the start';
+else sl.textContent='Continue — '+target.title;
+document.getElementById('progress').innerHTML = doneCount>=WORLDS.length
+  ? '★ <b>All Nine Worlds cleared.</b> Free-play any world, any time.'
+  : `Worlds cleared: <b>${doneCount} / ${WORLDS.length}</b> · your journey is saved on this device.`;
 
-<script>
+/* trailer lightbox */
+const modal=document.getElementById('modal'),vid=document.getElementById('trailer');
+function openT(){modal.classList.add('open');vid.play().catch(()=>{});}
+function closeT(){modal.classList.remove('open');vid.pause();}
+document.getElementById('trailerBtn').onclick=openT;
+document.getElementById('modalX').onclick=closeT;
+modal.addEventListener('click',e=>{if(e.target===modal)closeT();});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeT();});
+
 /* drifting cloud decor */
-(function(){for(let i=0;i<6;i++){const c=document.createElement('div');c.className='cloud';
+for(let i=0;i<6;i++){const c=document.createElement('div');c.className='cloud';
   const s=120+Math.random()*220;c.style.width=s+'px';c.style.height=s*0.6+'px';
-  c.style.top=(Math.random()*70)+'vh';c.style.animationDuration=(28+Math.random()*34)+'s';
-  c.style.animationDelay=(-Math.random()*30)+'s';document.body.appendChild(c);}})();
+  c.style.top=(Math.random()*80)+'vh';c.style.animationDuration=(30+Math.random()*34)+'s';
+  c.style.animationDelay=(-Math.random()*30)+'s';document.body.appendChild(c);}
 </script>
 </body>
 </html>
