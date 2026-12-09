@@ -4103,21 +4103,29 @@ H.prompt.addEventListener('click',tryRestore);H.prompt.addEventListener('touchst
 function clamp(v,a,b){return v<a?a:v>b?b:v;}
 
 /* ---- Gamepad (Xbox / PlayStation) ---- */
+// Left stick or D-pad walks Oliver relative to the camera; right stick turns and tilts the camera.
+// A jump · X or RT Storm Strike · B or RB dash · LB restore/claim · Y or LT Cloud Sense (Trotopia) · Start or View pause
 let padMove={x:0,z:0},padSense=false,padPrev={},padConnected=false;
 addEventListener('gamepadconnected',()=>{padConnected=true;});
-function pollPad(){const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;
-  for(const p of pads){if(p&&p.connected){gp=p;break;}}
+function pollPad(dt){const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;
+  for(const p of pads){if(p&&p.connected&&p.axes&&p.axes.length>=2){gp=p;break;}}
   if(!gp){padMove.x=0;padMove.z=0;padSense=false;return;}
-  const dz=v=>Math.abs(v)>0.2?v:0;
-  padMove.x=dz(gp.axes[0]||0);padMove.z=dz(gp.axes[1]||0);
-  camYaw-=dz(gp.axes[2]||0)*0.05;camPitch=clamp(camPitch-dz(gp.axes[3]||0)*0.035,-0.1,1.1);
-  const b=gp.buttons,P=i=>b[i]&&b[i].pressed;
-  if(P(0)&&!padPrev.a)player.jumpBuf=0.16;          // A / Cross
-  if(P(2)||P(7))doStrike();                          // X / Square  or RT
-  if((P(1)||P(5))&&!padPrev.b)doDash();              // B / Circle or RB
-  padSense=P(3)||P(6);                               // Y / Triangle or LT = Cloud Sense
-  if(P(9)&&!padPrev.start)paused=!paused;            // Start
-  padPrev.a=P(0);padPrev.b=P(1)||P(5);padPrev.start=P(9);}
+  const b=gp.buttons,P=i=>!!(b[i]&&b[i].pressed);
+  // a round dead zone: worn-stick drift is ignored, then the stick ramps smoothly from zero to full
+  const stick=(x,y)=>{const m=Math.hypot(x,y);if(m<0.18)return[0,0];const k=Math.min(1,(m-0.18)/0.82)/m;return[x*k,y*k];};
+  let mv=stick(gp.axes[0]||0,gp.axes[1]||0);
+  if(P(14))mv[0]=-1;if(P(15))mv[0]=1;if(P(12))mv[1]=-1;if(P(13))mv[1]=1;
+  padMove.x=mv[0];padMove.z=mv[1];
+  // camera: the same turning speed at any frame rate; push up to look up
+  const lk=stick(gp.axes[2]||0,gp.axes[3]||0);
+  camYaw-=lk[0]*2.6*dt;camPitch=clamp(camPitch+lk[1]*1.6*dt,-0.1,1.1);
+  if(P(0)&&!padPrev.a)player.jumpBuf=0.16;            // A / Cross
+  if(P(2)||P(7))doStrike();                            // X / Square or RT
+  if((P(1)||P(5))&&!padPrev.b)doDash();                // B / Circle or RB
+  if(P(4)&&!padPrev.lb)tryRestore();                   // LB / L1
+  padSense=P(3)||P(6);                                 // Y / Triangle or LT
+  if((P(9)||P(8))&&!padPrev.start)paused=!paused;      // Start or View
+  padPrev.a=P(0);padPrev.b=P(1)||P(5);padPrev.lb=P(4);padPrev.start=P(9)||P(8);}
 
 /* ================= ABILITIES ================= */
 let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
@@ -4190,10 +4198,10 @@ if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(o=>{if(o)v
 function vrInput(){const s=renderer.xr.getSession();if(!s)return;let mx=0,mz=0;
   for(const src of s.inputSources){if(!src.gamepad)continue;const ax=src.gamepad.axes,b=src.gamepad.buttons;
     if(src.handedness==='left'&&ax.length>=4){mx=Math.abs(ax[2])>.15?ax[2]:0;mz=Math.abs(ax[3])>.15?ax[3]:0;}
-    if(src.handedness==='right'&&b[0]&&b[0].pressed)doStrike();if(src.handedness==='right'&&b[1]&&b[1].pressed)doDash();
+    if(src.handedness==='right'&&b[0]&&b[0].pressed)doStrike();if(src.handedness==='right'&&b[4]&&b[4].pressed)player.jumpBuf=0.16;if(src.handedness==='right'&&b[1]&&b[1].pressed)doDash();
     if(src.handedness==='left')vrSense=!!(b[0]&&b[0].pressed);}
   const xc=renderer.xr.getCamera(camera);const e=new THREE.Euler().setFromQuaternion(xc.quaternion,'YXZ');
-  const fwd=new THREE.Vector3(Math.sin(e.y),0,Math.cos(e.y)),rt=new THREE.Vector3(Math.cos(e.y),0,-Math.sin(e.y));
+  const fwd=new THREE.Vector3(-Math.sin(e.y),0,-Math.cos(e.y)),rt=new THREE.Vector3(Math.cos(e.y),0,-Math.sin(e.y));
   const sp=TIERS[diff].run*0.7;player.vel.x=(fwd.x*-mz+rt.x*mx)*sp;player.vel.z=(fwd.z*-mz+rt.z*mx)*sp;if(mx||mz)player.yaw=Math.atan2(player.vel.x,player.vel.z);}
 
 /* ================= DAMAGE ================= */
@@ -4228,11 +4236,11 @@ const clock=new THREE.Clock();
 function update(dt){
   if(!playing||paused){if(mixer)mixer.update(dt);return;}
   const T=TIERS[diff];
-  if(!xr){pollPad();let f=0,r=0;if(keys['KeyW']||keys['ArrowUp'])f+=1;if(keys['KeyS']||keys['ArrowDown'])f-=1;if(keys['KeyD']||keys['ArrowRight'])r+=1;if(keys['KeyA']||keys['ArrowLeft'])r-=1;
+  if(!xr){pollPad(dt);let f=0,r=0;if(keys['KeyW']||keys['ArrowUp'])f+=1;if(keys['KeyS']||keys['ArrowDown'])f-=1;if(keys['KeyD']||keys['ArrowRight'])r+=1;if(keys['KeyA']||keys['ArrowLeft'])r-=1;
     if(touch.active){f-=touch.my;r+=touch.mx;}
     if(padMove.x||padMove.z){f-=padMove.z;r+=padMove.x;}
     const len=Math.min(1,Math.hypot(f,r));
-    const cf=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),cr=new THREE.Vector3();cr.set(cf.z,0,-cf.x);
+    const cf=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),cr=new THREE.Vector3();cr.set(-cf.z,0,cf.x);
     const mv=new THREE.Vector3().addScaledVector(cf,f).addScaledVector(cr,r);
     if(mv.lengthSq()>0.0001){mv.normalize();const sp=len>0.6?T.run:T.walk;player.vel.x=mv.x*sp*len;player.vel.z=mv.z*sp*len;player.yaw=Math.atan2(mv.x,mv.z);}
     else{player.vel.x*=0.8;player.vel.z*=0.8;}

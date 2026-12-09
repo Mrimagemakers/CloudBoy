@@ -16,7 +16,8 @@ More worlds (Thermesia, Inesia, Magnopia, Mesopia, Extopia, The Core, The Heaven
 ## Controls
 Keyboard / touch / **Xbox & PlayStation controllers**. On Meta Quest, open a world and tap **Enter VR**.
 - Move: WASD / left stick · Jump: Space / A · Storm Strike: J or click / X · Dash: Shift / B
-- Cloud Sense (Trotopia): hold C / Y · Restore / Claim: E
+- Cloud Sense (Trotopia): hold C / Y or LT · Restore / Claim: E / LB
+- Camera: drag, or the right stick · Pause: P / Start or View
 
 ## Assets
 - Shared character model: `/battle/assets/oliver.glb` (used by every world).
