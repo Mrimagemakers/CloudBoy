@@ -1,0 +1,58 @@
+{
+  "run_speed": {
+    "value": 9.4,
+    "min": 6,
+    "max": 14,
+    "step": 0.2,
+    "label": "Run speed"
+  },
+  "walk_speed": {
+    "value": 5.8,
+    "min": 3,
+    "max": 9,
+    "step": 0.2,
+    "label": "Walk speed"
+  },
+  "jump": {
+    "value": 10.6,
+    "min": 5,
+    "max": 14,
+    "step": 0.2,
+    "label": "Jump strength"
+  },
+  "camera_distance": {
+    "value": 6.2,
+    "min": 4,
+    "max": 12,
+    "step": 0.2,
+    "label": "Camera distance"
+  },
+  "camera_lift": {
+    "value": 2.0,
+    "min": 1,
+    "max": 4,
+    "step": 0.1,
+    "label": "Camera height"
+  },
+  "sky_deepening": {
+    "value": 1,
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "label": "Sky deepens on the run"
+  },
+  "storm_growth": {
+    "value": 1,
+    "min": 0,
+    "max": 1.5,
+    "step": 0.05,
+    "label": "Storm growth"
+  },
+  "sound_level": {
+    "value": 0.8,
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "label": "Sound level"
+  }
+}

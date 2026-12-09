@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Run and jump as Oliver across the floating isles of Stratopia in a bright coloring-book adventure, with keys, touch or a game controller.">
+<meta name="podbot-orientation" content="either">
+<meta name="podbot-start" content="Space">
+<title>Cloud Boy: Battle for Stratopia</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mindblown">
+<meta property="og:title" content="Cloud Boy: Battle for Stratopia">
+<meta property="og:description" content="Run and jump as Oliver across the floating isles of Stratopia in a bright coloring-book adventure, with keys, touch or a game controller.">
+<meta property="og:url" content="https://cloud-boy-battle-for-stratopia.mindblown.ai/">
+<meta property="og:image" content="https://cloud-boy-battle-for-stratopia.mindblown.ai/thumb.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cloud Boy: Battle for Stratopia">
+<meta name="twitter:description" content="Run and jump as Oliver across the floating isles of Stratopia in a bright coloring-book adventure, with keys, touch or a game controller.">
+<meta name="twitter:image" content="https://cloud-boy-battle-for-stratopia.mindblown.ai/thumb.webp">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud" aria-live="polite" hidden>
+  <div class="hud-corner hud-tr">
+    <button id="soundBtn" class="disc" type="button" aria-label="Mute sound" title="Sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path class="wave" d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+    </button>
+    <button id="pauseBtn" class="disc" type="button" aria-label="Pause" title="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11"/></svg>
+    </button>
+  </div>
+
+  <div class="hud-corner hud-bl">
+    <button id="sprintBtn" class="disc sprint" type="button" aria-label="Sprint" aria-pressed="false" title="Sprint (Shift)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.4" r="2"/><path d="M14.2 8.1l-2.4 5 3.2 2.7.9 4.4M11.8 13.1l-4 2.7-2.7-.2M16.1 9.1l3.4 2.2 1.1 3.3M10 8.6l4.2-.5"/><path d="M2.6 9.5h4M1.8 12.5h3.6"/></svg>
+    </button>
+  </div>
+
+  <div id="isleHud" class="hud-corner hud-tl" hidden>
+    <div class="disc small"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 3.6c2.3 2.6 5.3 4.2 5.3 8.2a6.5 6.5 0 0 1-13 0c0-2.2 1.2-3.7 2.7-5.2.3 1.5 1 2.4 1.9 2.8.5-2.4 1.5-4.3 3.1-5.8z"/></svg></div>
+    <div class="hud-read">
+      <span class="hud-label">The isles</span>
+      <span id="isleCount" class="hud-value">1 / 8</span>
+      <span class="hud-track"><i id="isleFill"></i></span>
+    </div>
+  </div>
+
+  <div id="tutorialCard" hidden>
+    <div class="tut-icon" id="tutIcon" aria-hidden="true"></div>
+    <div class="tut-copy">
+      <span class="tut-kicker">The first isle</span>
+      <p id="tutText">Run with W A S D or the arrow keys.</p>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+</div>
+
+<div id="loading" class="screen">
+  <div class="loading-card">
+    <div class="loading-mark">
+      <span class="mark-cloud"></span>
+      <svg viewBox="0 0 64 44" aria-hidden="true"><path d="M14 36h36a10 10 0 0 0 1-20 15 15 0 0 0-28-4 11 11 0 0 0-9 24z"/></svg>
+    </div>
+    <h1>Cloud Boy</h1>
+    <p id="loadMsg">Gathering the clouds</p>
+    <div class="load-track"><i id="loadFill"></i></div>
+  </div>
+</div>
+
+<div id="titleScreen" class="screen" hidden>
+  <div class="title-glow" aria-hidden="true"></div>
+  <div class="title-stack">
+    <h1 class="game-title">
+      <span class="title-line line-a">Cloud Boy:</span>
+      <span class="title-line line-b">Battle for Stratopia</span>
+    </h1>
+    <p class="lede">One small isle to learn the wind. Then the floating isles, all the way to the storm.</p>
+    <button id="beginBtn" class="primary" type="button">
+      <span class="play-dot" aria-hidden="true"></span>Begin the climb
+    </button>
+    <p class="keyline" id="titleKeys">W A S D to run &nbsp;·&nbsp; Space to jump &nbsp;·&nbsp; Shift to sprint &nbsp;·&nbsp; or a controller</p>
+  </div>
+</div>
+
+<div id="pauseScreen" class="screen dim" hidden>
+  <div class="panel pause-panel">
+    <h2>Paused</h2>
+    <div class="controls-list">
+      <div class="control-row"><span class="keys" id="ctlMove">W A S D / Arrows</span><span>Run</span></div>
+      <div class="control-row"><span class="keys" id="ctlJump">Space</span><span>Jump</span></div>
+      <div class="control-row"><span class="keys" id="ctlSprint">Shift / runner button</span><span>Sprint</span></div>
+      <div class="control-row"><span class="keys" id="ctlLook">Drag the mouse</span><span>Look around</span></div>
+      <div class="control-row"><span class="keys">Controller</span><span>Left stick runs, right stick looks</span></div>
+      <div class="control-row"><span class="keys">A / Cross</span><span>Jump</span></div>
+      <div class="control-row"><span class="keys">RB / R1</span><span>Sprint</span></div>
+      <div class="control-row"><span class="keys">Menu / Options</span><span>Pause</span></div>
+    </div>
+    <p class="panel-note">The isles ahead have gaps. Run at them and jump before the edge.</p>
+    <div class="panel-actions">
+      <button id="resumeBtn" class="primary" type="button">Resume</button>
+      <button id="restartBtn" class="ghost" type="button">Start over</button>
+    </div>
+  </div>
+</div>
+
+<div id="endScreen" class="screen" hidden>
+  <div class="panel end-panel">
+    <div class="end-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path d="M32 8l5.6 15.2L54 24l-12.6 10.2L45 50 32 41.4 19 50l3.6-15.8L10 24l16.4-.8z"/></svg>
+    </div>
+    <span class="tut-kicker">The crest of Stratopia</span>
+    <h2>You reached the isles</h2>
+    <p id="endCopy">Oliver made it across the floating isles. Above him the storm turned its face toward the crest.</p>
+    <div class="end-stats">
+      <div><span id="endTime" class="end-value">0:00</span><span class="end-label">Your run</span></div>
+      <div><span id="endIsles" class="end-value">8</span><span class="end-label">Isles crossed</span></div>
+    </div>
+    <p class="best-line" id="bestLine" hidden></p>
+    <div class="panel-actions">
+      <button id="againBtn" class="primary" type="button">Run again</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://mindblown.ai/lib/three-0.185.1-es2020/three.min.js"></script>
+<script type="module" src="js/game.js"></script>
+<script src="https://api.mindblown.ai/pod.js" data-game="549ab041-c572-4018-968b-a79499cf281f" data-slug="cloud-boy-battle-for-stratopia"></script>
+<script>(function(){var ID='battle';
+var b=document.createElement('a');b.href='../index.html';b.textContent='◀ Worlds';
+b.setAttribute('aria-label','Back to the Nine Worlds');
+b.style.cssText='position:fixed;top:8px;left:8px;z-index:99999;background:rgba(8,18,30,.62);color:#eaf7ff;font:bold 12px system-ui;padding:8px 13px;border-radius:999px;text-decoration:none;border:1px solid #ffffff38;backdrop-filter:blur(4px)';
+function add(){if(document.body&&!b.parentNode)document.body.appendChild(b);}
+if(document.readyState!=='loading')add();else document.addEventListener('DOMContentLoaded',add);
+function mark(){try{localStorage.setItem('cloudboy:done:'+ID,'1');}catch(e){}}
+function vis(el){if(!el)return false;if(el.hasAttribute&&el.hasAttribute('hidden'))return false;try{return getComputedStyle(el).display!=='none';}catch(e){return false;}}
+function watch(){var el=document.getElementById('win')||document.getElementById('endScreen');if(!el){setTimeout(watch,700);return;}
+new MutationObserver(function(){if(vis(el))mark();}).observe(el,{attributes:true,attributeFilter:['style','hidden','class']});if(vis(el))mark();}
+watch();})();</script>
+</body>
+</html>
