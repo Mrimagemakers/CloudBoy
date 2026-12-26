@@ -5806,8 +5806,8 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
 const WORLDID='stratopia';/*world-id*/
 const WORLDNAME='Stratopia';
-const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
 const LUSH=['trotopia','stratopia','mesopia','inesia'].includes(WORLDID);
+const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -6380,7 +6380,9 @@ function defeat(){ {const def=worldPower();if(def){const got=grantPower(def.id);
   burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj(WORLDNAME+' is restored!');try{document.querySelector('#win h1').textContent=WORLDNAME.toUpperCase()+' AWAKENED';}catch(e){}
   setTimeout(()=>{playing=false;hc('winStats').textContent=(worldPower()?'\u2726 '+worldPower().name+' earned':'Dimension cleared');hc('win').style.display='flex';},1500);}
 
-loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();loadScenery();
+loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
+if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
+loadScenery();
 
 /* ================= POST-FX (cinematic: bloom + color grade + FXAA) ================= */
 let composer=null,bloomPass=null,fxaaPass=null;
@@ -6401,8 +6403,6 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
 initFX();
-if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
-
 
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();

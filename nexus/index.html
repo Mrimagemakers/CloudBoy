@@ -5813,8 +5813,8 @@ const app=document.getElementById('app');
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
 const WORLDID='nexus';/*world-id*/
 const WORLDNAME='The Nexus';
-const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
 const LUSH=['trotopia','stratopia','mesopia','inesia','nexus'].includes(WORLDID);
+const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
