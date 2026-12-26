@@ -5922,6 +5922,21 @@ function spawnRealNature(){if(realNatureDone)return;realNatureDone=true;
     const t=pr.o.clone();t.scale.setScalar(pr.o.userData.base*sp.s);t.position.set(sp.x,sp.y,sp.z);t.rotation.y=Math.random()*6.28;scene.add(t);}
 }
 function fallbackForest(){if(realNatureDone)return;realNatureDone=true;for(const sp of forestSpots)tree(sp.x,sp.y,sp.z,sp.s);}
+/* ===== Borrowed 3D set-pieces (compressed from Great Outdoors / concept GLBs) ===== */
+const SCENERY={
+ magnopia:[{m:'city_a.glb',x:0,y:-12,z:88,s:95,r:0}],
+ heavens :[{m:'city_b.glb',x:0,y:-10,z:96,s:98,r:0.25},{m:'nero.glb',x:0,y:3,z:62,s:11,r:3.14159}],
+ stratopia:[{m:'city_b.glb',x:58,y:-14,z:58,s:72,r:-0.6}],
+ extopia :[{m:'monster.glb',x:-34,y:34,z:64,s:26,r:0.5}],
+ nexus   :[{m:'monster.glb',x:-74,y:48,z:-44,s:34,r:0.6}],
+};
+function loadScenery(){const list=SCENERY[WORLDID];if(!list||!list.length)return;const gl=new THREE.GLTFLoader();
+  list.forEach(it=>{try{gl.load('../assets/models/'+it.m,g=>{const r=g.scene;
+    const box=new THREE.Box3().setFromObject(r);const sz=new THREE.Vector3();box.getSize(sz);const base=it.s/(sz.y||1);
+    r.scale.setScalar(base);r.position.set(it.x,it.y,it.z);r.rotation.y=it.r||0;
+    r.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.frustumCulled=true;}});
+    r.userData.amb=it.m.indexOf('monster')>=0;scene.add(r);sceneryObjs.push(r);},undefined,()=>{});}catch(e){}});}
+const sceneryObjs=[];
 
 /* ===== instanced grass tufts (desktop only) ===== */
 const bladeTex=(function(){const c=document.createElement('canvas');c.width=16;c.height=32;const x=c.getContext('2d');
@@ -6474,7 +6489,7 @@ function initFX(){ if(!FX_ON)return;
 }
 initFX();
 
-loadTerrainTex();loadNature();
+loadTerrainTex();loadNature();loadScenery();
 
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();
