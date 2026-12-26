@@ -35,8 +35,9 @@
   .screen{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px;}
   #title{background:
-    linear-gradient(180deg,rgba(7,16,24,.2),rgba(7,16,24,.55)),
-    radial-gradient(900px 500px at 50% 18%,#2d6ea8 0%,#0c2740 55%,#071018 100%);}
+    linear-gradient(180deg,rgba(7,16,24,.42),rgba(7,16,24,.80)),
+    url('../assets/art/titlebg.jpg') center/cover, radial-gradient(900px 500px at 50% 18%,#2d6ea8 0%,#0c2740 55%,#071018 100%);
+    background-size:cover;}
   .screen h1{font-size:clamp(34px,8vw,72px);letter-spacing:2px;text-shadow:0 0 30px #7fd8ff99,0 4px 10px #0008;
     background:linear-gradient(180deg,#fff,#bfe9ff);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .screen h2{font-size:clamp(15px,3.4vw,24px);color:#ffd45a;margin-bottom:8px;text-shadow:0 2px 6px #0008;}
@@ -111,10 +112,10 @@
 
 <div class="screen" id="title" style="display:none;">
   <h1>CLOUD BOY</h1><h2>The Nexus — Nine Dimensions</h2>
-  <p>Beneath ordinary Earth lie overgrown observatory ruins that prove humans once walked the Nine Worlds. Oliver must explore the ancient plateaus, recover three <b>Cloud Relics</b>, and use <b>Cloud Sense</b> to reveal the hidden path to the sealed Sky Temple — where the <b>Cloud Core Fragment</b> waits, guarded by the corrupted <b>Faded Guardian</b>.</p>
+  <p>The <b>Nexus</b> is the dimension where all Nine Worlds meet. Roam the central isle, then step into any glowing <b>portal</b> to travel to that world. Every power Oliver earns from a world's guardian carries back here and into every other dimension.</p>
   <div class="diffrow" id="diffs"></div>
   <div class="ctrls" id="ctrls"></div>
-  <button class="btn" id="begin">▶ Enter Stratopia</button>
+  <button class="btn" id="begin">◈ Enter the Nexus</button>
   <p class="sm">Runs in your browser · On Meta Quest, open this page and tap <b>Enter VR</b>.</p>
 </div>
 
@@ -6365,7 +6366,7 @@ setTimeout(()=>{if(!ready&&!done){hc('loadhint').innerHTML+='<br><a href="#" id=
 const dw=hc('diffs');Object.keys(TIERS).forEach(k=>{const d=document.createElement('div');d.className='diff'+(k==='Story'?' sel':'');d.textContent=TIERS[k].label;
   d.onclick=()=>setDiff(k);dw.appendChild(d);});
 function setDiff(k){if(!TIERS[k])return;diff=k;const ks=Object.keys(TIERS);[...dw.children].forEach((c,i)=>c.classList.toggle('sel',ks[i]===k));}
-hc('ctrls').innerHTML='<b>Move</b> WASD / stick / gamepad · <b>Jump</b> Space / Ⓐ · <b>Storm Strike</b> click / Ⓧ · <b>Dash</b> Shift / Ⓑ<br><b>Cloud Sense</b> hold C / Ⓨ · <b>Claim Fragment</b> E · Xbox &amp; PlayStation controllers supported';
+hc('ctrls').innerHTML='<b>Move</b> WASD / stick / gamepad · <b>Jump</b> Space / Ⓐ · <b>Double Jump / Glide</b> once earned · <b>Dash</b> Shift / Ⓑ<br><b>Enter portal</b> walk in, or E / Ⓐ · <b>Cycle power</b> R / R3 · Xbox &amp; PlayStation controllers supported';
 let playing=false,paused=false;
 function start(){const T=TIERS[diff];player.maxhp=T.hp;player.hp=T.hp;player.energy=100;player.dead=false;
   player.djUsed=false;player.pounding=false;POWERS=loadPowers();buildPowHud();ensureSel();
