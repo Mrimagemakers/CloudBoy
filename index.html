@@ -91,7 +91,8 @@
   .codex{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px;}
   .pc{display:flex;gap:11px;align-items:center;background:#0e2742;border:1px solid #ffffff1a;border-radius:13px;padding:12px 14px;opacity:.5;filter:grayscale(.8);transition:all .3s;}
   .pc.on{opacity:1;filter:none;border-color:#7fd8ff55;box-shadow:0 8px 22px #00000044;}
-  .pc .pg{width:40px;height:40px;flex:0 0 40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;background:#0a1c2e;color:#5f7183;}
+  .pc .pg{width:48px;height:48px;flex:0 0 48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;background:#0a1c2e;color:#5f7183;overflow:hidden;}
+  .pc .pg img{width:100%;height:100%;object-fit:cover;display:block;}
   .pc.on .pg{background:linear-gradient(180deg,#1b5078,#0f3350);color:#eaf7ff;box-shadow:0 0 12px #39b6ff44;}
   .pc .pn{font-weight:bold;font-size:14px;color:#dfeefc;}
   .pc .pw2{font-size:11.5px;color:#9fc2da;}
@@ -109,7 +110,7 @@
     <div class="sub">The Nine Worlds</div>
     <p class="lede">Oliver Johnson falls through the sky and becomes <b>Cloud Boy</b> — master of the atmosphere. Explore the buried ruins of the Hidden Earth, restore the radiant kingdom of Stratopia, and journey world by world to the Heavens to face Lord Nero. One connected adventure, nine worlds.</p>
     <div class="bar">
-      <a class="btn play" id="storyBtn" href="trotopia/index.html">▶ <span id="storyLabel">Begin the Adventure</span></a>
+      <a class="btn play" id="storyBtn" href="nexus/index.html">◈ <span id="storyLabel">Enter the Nexus</span></a>
       <button class="btn gold" id="trailerBtn">✦ Watch the Trailer</button>
       <a class="btn ghost" href="#worlds">Explore the Worlds ↓</a>
     </div>
@@ -243,14 +244,10 @@ JOURNEY.forEach(j=>{const d=document.createElement('div');d.className='jcard';
 
 /* progress + CTA */
 const target=firstIncomplete||WORLDS[0];
-document.getElementById('storyBtn').href=target.url;
-const sl=document.getElementById('storyLabel');
-if(doneCount===0)sl.textContent='Begin the Adventure';
-else if(doneCount>=WORLDS.length)sl.textContent='Replay from the start';
-else sl.textContent='Continue — '+target.title;
+document.getElementById('storyLabel').textContent = doneCount>=WORLDS.length ? 'Return to the Nexus' : 'Enter the Nexus';
 document.getElementById('progress').innerHTML = doneCount>=WORLDS.length
-  ? '★ <b>All Nine Worlds cleared.</b> Free-play any world, any time.'
-  : `Worlds cleared: <b>${doneCount} / ${WORLDS.length}</b> · your journey is saved on this device.`;
+  ? '★ <b>All Nine Worlds cleared.</b> Roam the Nexus and free-play any dimension.'
+  : `Worlds cleared: <b>${doneCount} / ${WORLDS.length}</b> · travel between them through the Nexus.`;
 
 /* trailer lightbox */
 const modal=document.getElementById('modal'),vid=document.getElementById('trailer');
@@ -276,7 +273,7 @@ const POWERS_META=[
 (function(){let earned=new Set();try{earned=new Set(JSON.parse(localStorage.getItem('cloudboy:powers')||'[]'));}catch(e){}
   const el=document.getElementById('codex');
   POWERS_META.forEach(p=>{const on=earned.has(p.id);const d=document.createElement('div');d.className='pc'+(on?' on':'');
-    d.innerHTML='<div class="pg">'+(on?p.g:'\u25CB')+'</div><div><div class="pn">'+(on?p.n:'???')+'</div><div class="pw2">'+(on?'from '+p.w:'Clear '+p.w)+'</div></div>';
+    d.innerHTML='<div class="pg"><img src="assets/powers/'+p.id+'.jpg" alt=""></div><div><div class="pn">'+(on?p.n:'???')+'</div><div class="pw2">'+(on?'from '+p.w:'Clear '+p.w)+'</div></div>';
     el.appendChild(d);});
   const note=document.createElement('div');note.className='codexnote';
   note.textContent=earned.size>=9?'\u2605 Every power mastered — Cloud Boy commands the whole sky.':'Powers earned: '+earned.size+' / 9 · defeat each world\u2019s guardian to earn its power.';
