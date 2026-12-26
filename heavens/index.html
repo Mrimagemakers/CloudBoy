@@ -6146,6 +6146,54 @@ const boss={g:null,eye:null,hp:14,maxhp:14,state:'idle',t:0,vuln:false,active:fa
   const eye=new THREE.Mesh(new THREE.SphereGeometry(1.2,24,20),new THREE.MeshStandardMaterial({color:0x7a1a12,emissive:0x330a07,emissiveIntensity:.7,roughness:.4}));
   eye.position.set(0,0,3);g.add(eye);const el=new THREE.PointLight(0xff3b30,0,16);eye.add(el);
   scene.add(g);g.visible=false;boss.g=g;boss.eye=eye;boss.el=el;})();
+ 
+/* Lord Nero — one shared GLB; two temporary shadow duplicates. */
+const nero={model:null,clones:[],next:0,age:0,lastPhase:1,loaded:false,echoMaterial:null};
+const neroFallback=()=>boss.g.children.filter(c=>c!==boss.eye&&c!==nero.model);
+new THREE.GLTFLoader().load('../assets/lord-nero.glb',({scene:asset})=>{
+  const holder=new THREE.Group();holder.add(asset);
+  const bounds=new THREE.Box3().setFromObject(asset),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  if(size.y<=0||!Number.isFinite(size.y))return;
+  const scale=6.1/size.y;asset.scale.setScalar(scale);
+  asset.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+  asset.rotation.y=Math.PI; // model faces +Z after normalization in this arena
+  asset.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  neroFallback().forEach(o=>o.visible=false);nero.model=holder;boss.g.add(holder);
+  boss.eye.position.set(0,0.35,-1.20);boss.eye.scale.setScalar(0.48);
+  boss.eye.material.emissiveIntensity=1.3;boss.eye.material.color.setHex(0x9b54ff);
+  nero.loaded=true;clearNeroEchoes();
+},undefined,()=>{console.warn('Lord Nero GLB unavailable: using existing guardian fallback');});
+function clearNeroEchoes(){
+  for(const e of nero.clones){scene.remove(e.g);e.g.traverse(o=>{if(o.isMesh&&o.userData.neroEchoMaterial){for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.dispose();}});}
+  nero.clones.length=0;
+}
+function makeNeroEchoes(){
+  if(nero.clones.length||!boss.active||boss.dead)return;
+  for(const side of [-1,1]){
+    const g=new THREE.Group(),body=(nero.model||boss.g).clone(true);
+    body.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const change=m=>{const n=m.clone();n.transparent=true;n.opacity=.65;n.depthWrite=false;
+      if(n.emissive){n.emissive.setHex(0x6d25ba);n.emissiveIntensity=.8;}return n;};o.material=Array.isArray(o.material)?o.material.map(change):change(o.material);o.userData.neroEchoMaterial=true;}});
+    body.position.set(0,0,0);body.visible=true;g.add(body);g.position.copy(boss.g.position).add(new THREE.Vector3(side*6,0,1));
+    scene.add(g);nero.clones.push({g,side,life:6.5,shot:1.3+Math.random()*.8,dead:false});
+    burst(g.position.clone(),0xad6aff,12,3);
+  }
+  toast('Nero has multiplied! Ascension Sense reveals his shadow copies.');
+}
+function updateNeroEchoes(dt){
+  if(boss.phase===2&&nero.lastPhase!==2){nero.lastPhase=2;nero.next=0.1;}
+  if(boss.phase===2){nero.next-=dt;if(nero.next<=0){makeNeroEchoes();nero.next=9.5;}}
+  for(const e of nero.clones){
+    if(e.dead)continue;e.life-=dt;
+    e.g.position.lerp(boss.g.position.clone().add(new THREE.Vector3(e.side*6.2,Math.sin(e.life*2)*.6,1.8)),Math.min(1,dt*5));
+    e.g.rotation.y=boss.g.rotation.y;
+    e.g.traverse(o=>{if(o.isMesh&&o.userData.neroEchoMaterial)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.opacity=senseOn?.29:.64+.06*Math.sin(e.life*10);});
+    e.shot-=dt;if(e.shot<=0){e.shot=2.8;const src=e.g.position.clone(),dir=player.pos.clone().add(new THREE.Vector3(0,1,0)).sub(src).normalize();
+      const m=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xa866ff}));m.position.copy(src);scene.add(m);ebolts.push({m,v:dir.multiplyScalar(10),life:3});}
+    for(let i=bolts.length-1;i>=0;i--){if(bolts[i].m.position.distanceTo(e.g.position)<1.75){const b=bolts[i];scene.remove(b.m);bolts.splice(i,1);e.life=0;break;}}
+    if(e.life<=0){e.dead=true;e.g.visible=false;burst(e.g.position.clone(),0x8d4bd6,10,2);}
+  }
+  if(nero.clones.length&&nero.clones.every(e=>e.dead))clearNeroEchoes();
+}
 
 /* ================= PARTICLES ================= */
 const pgeo=new THREE.SphereGeometry(0.12,6,6);
@@ -6354,7 +6402,7 @@ function start(){const T=TIERS[diff];player.maxhp=T.hp;player.hp=T.hp;player.ene
   player.pos.copy(spawn);player.vel.set(0,0,0);player.last.copy(spawn);player.yaw=0;relicN=0;sigilN=0;
   relics.forEach(r=>{r.got=false;r.m.visible=true;});sigils.forEach(s=>{s.lit=false;s.core.material.color.setHex(0x5a6070);s.core.material.emissive.setHex(0x101018);s.l.intensity=0;});
   enemies.forEach(e=>{e.dead=false;e.hp=2;e.m.visible=true;});
-  boss.hp=boss.maxhp;boss.state='idle';boss.active=false;boss.dead=false;boss.phase=1;boss.g.visible=false;H.boss.style.display='none';
+  boss.hp=boss.maxhp;boss.state='idle';boss.active=false;boss.dead=false;boss.phase=1;boss.g.visible=false;H.boss.style.display='none';clearNeroEchoes();nero.next=0;nero.lastPhase=1;boss.shootT=0;boss.g.position.copy(boss.arena);
   fragment.claimed=false;cwLight.intensity=1.6;cwCore.material.emissiveIntensity=1.1;
   hc('title').style.display='none';hc('win').style.display='none';playing=true;ac();
   obj('Walk among the stars. Recover 3 Cloud Relics, then hold C — Ascension Sense — to reveal the celestial bridges to the throne of Nero.');hud();}
@@ -6382,23 +6430,26 @@ function die(){player.dead=true;beep(110,0.3,'sawtooth',50);setTimeout(()=>{if(p
 function respawn(){player.pos.copy(player.last);player.vel.set(0,0,0);hurt(1);}
 
 /* ================= BOSS ================= */
-function startBoss(){boss.active=true;boss.state='enter';boss.t=0;boss.g.visible=true;H.boss.style.display='block';
-  obj('The Lord Nero — strike its glowing core when it dives!');toast('Lord Nero tears holes between the worlds — the final battle begins!');beep(90,.4,'sawtooth',50);}
+function startBoss(){clearNeroEchoes();nero.lastPhase=1;nero.next=0;boss.active=true;boss.state='enter';boss.t=0;boss.g.visible=true;H.boss.style.display='block';
+  obj('Lord Nero — strike the glowing core when he dives. Use Ascension Sense to expose duplicates.');toast('Lord Nero tears holes between the worlds — the final battle begins!');beep(90,.4,'sawtooth',50);}
 function updBoss(dt){if(!boss.active||boss.dead)return;boss.t+=dt;const a=boss.arena,g=boss.g;
   if(boss.state==='enter'){g.position.y+=(a.y-g.position.y)*0.04;if(boss.t>1.6){boss.state='hover';boss.t=0;}}
   else if(boss.state==='hover'){g.position.x=a.x+Math.sin(boss.t*0.7)*7;g.position.y=a.y+Math.sin(boss.t*2)*0.8;boss.vuln=false;
     boss.shootT-=dt;if(boss.shootT<=0){boss.shootT=boss.phase===2?1:1.6;volley();}if(boss.t>(boss.phase===2?2.2:3.2)){boss.state='dive';boss.t=0;}}
-  else if(boss.state==='dive'){g.position.y+=(a.y-9-g.position.y)*0.07;boss.vuln=true;boss.eye.material.emissive.setHex(0xff3b30);boss.eye.material.color.setHex(0xff3b30);boss.el.intensity=2.5;if(boss.t>2.2){boss.state='rise';boss.t=0;}}
-  else if(boss.state==='rise'){g.position.y+=(a.y-g.position.y)*0.06;boss.vuln=false;boss.eye.material.emissive.setHex(0x330a07);boss.eye.material.color.setHex(0x7a1a12);boss.el.intensity=0;if(boss.t>0.8){boss.state='hover';boss.t=0;}}
+  else if(boss.state==='dive'){g.position.y+=(a.y-9-g.position.y)*0.07;boss.vuln=true;boss.eye.material.emissive.setHex(0xc178ff);boss.eye.material.color.setHex(0xc178ff);boss.el.intensity=2.5;if(boss.t>2.2){boss.state='rise';boss.t=0;}}
+  else if(boss.state==='rise'){g.position.y+=(a.y-g.position.y)*0.06;boss.vuln=false;boss.eye.material.emissive.setHex(0x291042);boss.eye.material.color.setHex(0x632c9d);boss.el.intensity=0;if(boss.t>0.8){boss.state='hover';boss.t=0;}}
+  g.rotation.y=Math.atan2(player.pos.x-g.position.x,player.pos.z-g.position.z)+(nero.loaded?Math.PI:0);
+  if(boss.phase===1&&boss.hp<=7){boss.phase=2;toast('Nero summons his shadow doubles!');}
   const ew=new THREE.Vector3();boss.eye.getWorldPosition(ew);
   for(let i=bolts.length-1;i>=0;i--){if(bolts[i].m.position.distanceTo(ew)<1.7){const bb=bolts[i];scene.remove(bb.m);bolts.splice(i,1);
     if(boss.vuln){boss.hp-=(bb.strong?2:1);burst(ew,0xff6b6b,14,3);beep(160,.12,'square',60);H.bf.style.width=Math.max(0,boss.hp/boss.maxhp*100)+'%';
-      if(boss.phase===1&&boss.hp<=7){boss.phase=2;toast('The Guardian rages — phase two!');}if(boss.hp<=0)defeat();}else burst(ew,0x8899aa,6,2);}}
+      if(boss.phase===1&&boss.hp<=7){boss.phase=2;toast('Nero summons his shadow doubles!');}if(boss.hp<=0){defeat();return;}}else burst(ew,0x8899aa,6,2);}}
+  updateNeroEchoes(dt);
   if(g.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0,1,0)))<4)hurt(1);}
 function volley(){const n=boss.phase===2?6:4,src=new THREE.Vector3();boss.eye.getWorldPosition(src);
   for(let i=0;i<n;i++){const ang=(i/(n-1)-0.5)*1.4;const dir=player.pos.clone().add(new THREE.Vector3(0,1,0)).sub(src).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),ang);
     const m=new THREE.Mesh(new THREE.SphereGeometry(0.4,10,10),new THREE.MeshBasicMaterial({color:0xff8a4c}));m.position.copy(src);scene.add(m);ebolts.push({m,v:dir.multiplyScalar(12),life:4});}beep(300,.1,'square',150);}
-function defeat(){boss.dead=true;boss.active=false;boss.g.visible=false;H.boss.style.display='none';ebolts.forEach(b=>scene.remove(b.m));ebolts.length=0;
+function defeat(){clearNeroEchoes();boss.dead=true;boss.active=false;boss.g.visible=false;H.boss.style.display='none';ebolts.forEach(b=>scene.remove(b.m));ebolts.length=0;
   {const def=worldPower();if(def){const got=grantPower(def.id);if(got){buildPowHud();setTimeout(()=>showPowerBanner(got),800);}}}
   burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj(WORLDNAME+' is restored!');try{document.querySelector('#win h1').textContent=WORLDNAME.toUpperCase()+' AWAKENED';}catch(e){}
   setTimeout(()=>{playing=false;hc('winStats').textContent=(worldPower()?'\u2726 '+worldPower().name+' earned':'Dimension cleared');hc('win').style.display='flex';},1500);}
@@ -6513,7 +6564,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(0.05,clock.getDelta());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(bloomPass)bloomPass.setSize(innerWidth,innerHeight);
     if(fxaaPass)fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}});
-window.__CB={player,pivot,relics,boss,fragment,start,TIERS,
+window.__CB={player,pivot,relics,boss,fragment,start,TIERS,neroStatus(){return {loaded:nero.loaded,echoes:nero.clones.filter(e=>!e.dead).length,phase:boss.phase};},
   giveRelics(){relics.forEach(r=>{if(!r.got){r.got=true;r.m.visible=false;relicN++;}});},
   forceBoss(){relicN=3;player.pos.copy(fragment.pos);tryRestore();},
   get senseOn(){return senseOn;},
