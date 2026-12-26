@@ -98,6 +98,14 @@
   .pc .pw2{font-size:11.5px;color:#9fc2da;}
   .pc.on .pn{color:#ffe08a;}
   .codexnote{text-align:center;color:#8fb0c8;font-size:12.5px;margin-top:10px;}
+  .cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:22px;}
+  .castcard{background:linear-gradient(180deg,#123049,#0c2136);border:1px solid #ffffff1a;border-radius:16px;overflow:hidden;box-shadow:0 14px 34px #00000055;}
+  .castcard .ci{height:260px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(120% 90% at 50% 18%,#21557f 0%,#0a1c2e 72%);}
+  .castcard img{height:250px;object-fit:contain;filter:drop-shadow(0 10px 18px #0007);}
+  .castcard .cb{padding:12px 15px 16px;}
+  .castcard .cn{font-weight:bold;color:#ffe08a;font-size:15px;}
+  .castcard .cr{font-size:11.5px;color:#7fd8ff;font-weight:bold;letter-spacing:.5px;margin-bottom:5px;}
+  .castcard .cd{font-size:12.5px;color:#c6ddee;line-height:1.5;}
 </style>
 </head>
 <body>
@@ -124,6 +132,19 @@
   <div class="section-h">Oliver's Journey</div>
   <div class="section-sub">From an ordinary kid chased through the clouds to the hero who holds the Nine Worlds together.</div>
   <div class="journey" id="journey"></div>
+
+  <div class="section-h">Heroes &amp; Threats</div>
+  <div class="section-sub">The cast of the Nine Worlds.</div>
+  <div class="cast">
+    <div class="castcard"><div class="ci"><img src="assets/art/oliver_hoodie.png" alt="Oliver"></div>
+      <div class="cb"><div class="cr">THE HERO</div><div class="cn">Oliver Johnson</div><div class="cd">An ordinary kid pulled into the sky — curious, resourceful, and braver than he knows.</div></div></div>
+    <div class="castcard"><div class="ci"><img src="assets/art/cloudboy_armored.png" alt="Cloud Boy"></div>
+      <div class="cb"><div class="cr">AWAKENED</div><div class="cn">Cloud Boy</div><div class="cd">Oliver's awakened form — master of the atmosphere, armored in living cloud.</div></div></div>
+    <div class="castcard"><div class="ci"><img src="assets/art/storm_monster.png" alt="Storm Monster"></div>
+      <div class="cb"><div class="cr">THE THREAT</div><div class="cn">Storm Monsters</div><div class="cd">Menacing cloud-beasts that hunt the open sky — the first danger Oliver must outrun.</div></div></div>
+    <div class="castcard"><div class="ci"><img src="assets/art/nero_art.jpg" alt="Lord Nero"></div>
+      <div class="cb"><div class="cr">THE VILLAIN</div><div class="cn">Lord Nero</div><div class="cd">Architect of the collapse — he would replace the free Nine Worlds with a single controlled sky.</div></div></div>
+  </div>
 
   <div class="section-h">Powers of the Nine Worlds</div>
   <div class="section-sub">Each guardian you defeat grants a power Oliver keeps forever — and carries into every other world. New powers open paths the base kit can't reach.</div>
