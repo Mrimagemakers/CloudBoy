@@ -5809,6 +5809,7 @@ const MODEL_H=1.9, VOID_Y=-40;
 const app=document.getElementById('app');
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
 const WORLDID='heavens';/*world-id*/
+const WORLDNAME='The Heavens';
 const LUSH=['trotopia','stratopia','mesopia','inesia'].includes(WORLDID);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
@@ -6172,7 +6173,7 @@ const POWER_DEFS=[
  {id:'cliffgrip', name:'Cliff Grip',      world:'thermesia',glyph:'\u26F0', desc:'Hold Jump against a cliff to climb it.'},
  {id:'miragedash',name:'Mirage Dash',     world:'inesia',   glyph:'\u2726', desc:'Dash farther and slip through hazards unharmed.'},
  {id:'quantum',   name:'Quantum Charge',  world:'magnopia', glyph:'\u25CE', desc:'Storm Strike becomes a heavier Quantum blast.'},
- {id:'growth',    name:'Growth Step',     world:'mesopia',  glyph:'\u2767', desc:'Press Power to raise a vine platform beneath you.'},
+ {id:'growth',    name:'Growth Step',     world:'mesopia',  glyph:'\u2767', desc:'Press Power to raise a vine step just ahead to climb.'},
  {id:'shadow',    name:'Shadow Veil',     world:'extopia',  glyph:'\u25D0', desc:'Press Power to phase through danger briefly.'},
  {id:'corepulse', name:'Core Pulse',      world:'core',     glyph:'\u2742', desc:'Press Power in the air to slam a shockwave.'},
  {id:'celestial', name:'Celestial Flight',world:'heavens',  glyph:'\u2736', desc:'Hold Jump to hover and soar.'},
@@ -6187,6 +6188,7 @@ function worldPower(){return POWER_DEFS.find(p=>p.world===WORLDID)||null;}
  '#powbar{position:fixed;left:50%;bottom:9px;transform:translateX(-50%);display:flex;gap:5px;z-index:40;pointer-events:none}'+
  '#powbar .pw{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(8,18,30,.42);border:1px solid #ffffff22;color:#5f7183;filter:grayscale(1);opacity:.45;transition:all .3s}'+
  '#powbar .pw.on{color:#eaf7ff;background:rgba(20,60,96,.6);border-color:#7fd8ff88;filter:none;opacity:1;box-shadow:0 0 10px #39b6ff55}'+
+ '#powbar .pw.sel{outline:2px solid #ffd45a;outline-offset:1px}'+
  '.powban{position:fixed;left:50%;top:25%;transform:translate(-50%,-10px);z-index:60;text-align:center;pointer-events:none;background:linear-gradient(180deg,rgba(10,26,42,.93),rgba(10,26,42,.82));border:1px solid #7fd8ff66;border-radius:16px;padding:15px 30px;opacity:0;transition:all .5s;box-shadow:0 14px 50px #000a}'+
  '.powban.show{opacity:1;transform:translate(-50%,0)}'+
  '.powban .pbk{font-size:12px;letter-spacing:3px;color:#7fd8ff;font-weight:bold}'+
@@ -6202,22 +6204,31 @@ function showPowerBanner(def){if(!def)return;const b=document.createElement('div
   setTimeout(()=>{b.classList.remove('show');setTimeout(()=>b.remove(),600);},4600);
   try{chord([523,659,784,1046,1319]);}catch(e){}}
 function growthStep(){const d=new THREE.Vector3(Math.sin(player.yaw),0,Math.cos(player.yaw));
-  const px=player.pos.x+d.x*2.2,pz=player.pos.z+d.z*2.2,py=player.pos.y+1.5;
+  const px=player.pos.x+d.x*2.0,pz=player.pos.z+d.z*2.0,py=player.pos.y+0.4;
   const m=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.4,0.5,18),new THREE.MeshStandardMaterial({color:0x4caf50,emissive:0x1b5e20,emissiveIntensity:0.45,roughness:0.85}));
   m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;scene.add(m);
   const sol={kind:'disc',x:px,z:pz,y:py+0.25,r:1.5};solids.push(sol);
   burst(m.position.clone(),0x8bc34a,16,3);try{beep(420,.18,'sine',700);}catch(e){}
   setTimeout(()=>{scene.remove(m);const i=solids.indexOf(sol);if(i>=0)solids.splice(i,1);},6500);}
-function doPower(){if(!playing||player.dead)return;
-  if(!player.onGround&&hasPow('corepulse')){player.pounding=true;player.vel.y=-44;try{beep(150,.12,'sawtooth',40);}catch(e){}return;}
-  if(hasPow('shadow')){player.invuln=Math.max(player.invuln,1.2);try{beep(300,.2,'sine',520);}catch(e){}burst(player.pos.clone().add(new THREE.Vector3(0,1,0)),0x9a6cff,16,3);return;}
-  if(player.onGround&&hasPow('growth')){growthStep();return;}}
+const ACTIVE_ORDER=['growth','shadow','corepulse'];
+function activeList(){return ACTIVE_ORDER.filter(hasPow);}
+let selPow=null;
+function refreshSel(){try{const ks=POWER_DEFS.map(p=>p.id);[...powHud.children].forEach((c,i)=>c.classList.toggle('sel',ks[i]===selPow));}catch(e){}}
+function ensureSel(){const a=activeList();if(!a.length)selPow=null;else if(!a.includes(selPow))selPow=a[0];refreshSel();}
+function cyclePow(dir){const a=activeList();if(!a.length){toast('No active powers yet \u2014 earn Growth, Shadow Veil or Core Pulse.');return;}ensureSel();let i=Math.max(0,a.indexOf(selPow));i=(i+(dir||1)+a.length)%a.length;selPow=a[i];refreshSel();const d=POWER_DEFS.find(p=>p.id===selPow);toast('Active power: '+d.name);try{beep(520,.08,'square',700);}catch(e){}}
+function doPower(){if(!playing||player.dead)return;ensureSel();
+  if(hasPow('corepulse')&&!player.onGround){player.pounding=true;player.vel.y=-44;try{beep(150,.12,'sawtooth',40);}catch(e){}return;}
+  if(!selPow)return;
+  if(selPow==='shadow'){player.invuln=Math.max(player.invuln,1.2);try{beep(300,.2,'sine',520);}catch(e){}burst(player.pos.clone().add(new THREE.Vector3(0,1,0)),0x9a6cff,16,3);return;}
+  if(selPow==='growth'){if(player.onGround)growthStep();else toast('Growth Step: use on the ground');return;}
+  if(selPow==='corepulse'){toast('Core Pulse: use in mid-air');return;}}
 
 /* ================= INPUT ================= */
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Space'&&!e.repeat)player.jumpBuf=0.16;
   if(e.code==='KeyQ'&&!e.repeat)doPower();
+  if(e.code==='KeyR'&&!e.repeat)cyclePow(1);
   if(e.code==='KeyE')tryRestore();if(e.code==='KeyP')paused=!paused;});
 addEventListener('keyup',e=>keys[e.code]=false);
 const isTouch=matchMedia('(pointer:coarse)').matches;
@@ -6267,9 +6278,10 @@ function pollPad(){const gp=activePad();
   padSense=P(3)||P(6);                                // Y / Triangle or LT = Ascension Sense
   padJump=P(0);                                       // A held = glide / hover
   if(P(4)&&!padPrev.pow)doPower();                    // LB = Power (slam / veil / growth)
+  if(P(11)&&!padPrev.cyc)cyclePow(1);                  // R3 = cycle active power
   if((P(0)||P(10))&&!padPrev.claim)tryRestore();     // A near fragment / LS = Claim
   if(P(9)&&!padPrev.start)paused=!paused;            // Start = Pause
-  padPrev.a=P(0);padPrev.b=P(1)||P(5);padPrev.start=P(9);padPrev.claim=P(0)||P(10);padPrev.pow=P(4);}
+  padPrev.a=P(0);padPrev.b=P(1)||P(5);padPrev.start=P(9);padPrev.claim=P(0)||P(10);padPrev.pow=P(4);padPrev.cyc=P(11);}
 /* Controller works on the title / win screens too (begin & pick difficulty) */
 let uiPrev={};
 function uiPad(){const gp=activePad();if(!gp)return;
@@ -6337,7 +6349,7 @@ function setDiff(k){if(!TIERS[k])return;diff=k;const ks=Object.keys(TIERS);[...d
 hc('ctrls').innerHTML='<b>Move</b> WASD / stick / gamepad · <b>Jump</b> Space / Ⓐ · <b>Storm Strike</b> click / Ⓧ · <b>Dash</b> Shift / Ⓑ<br><b>Ascension Sense</b> hold C / Ⓨ · <b>Claim</b> E · Xbox &amp; PlayStation controllers supported';
 let playing=false,paused=false;
 function start(){const T=TIERS[diff];player.maxhp=T.hp;player.hp=T.hp;player.energy=100;player.dead=false;
-  player.djUsed=false;player.pounding=false;POWERS=loadPowers();buildPowHud();
+  player.djUsed=false;player.pounding=false;POWERS=loadPowers();buildPowHud();ensureSel();
   player.pos.copy(spawn);player.vel.set(0,0,0);player.last.copy(spawn);player.yaw=0;relicN=0;sigilN=0;
   relics.forEach(r=>{r.got=false;r.m.visible=true;});sigils.forEach(s=>{s.lit=false;s.core.material.color.setHex(0x5a6070);s.core.material.emissive.setHex(0x101018);s.l.intensity=0;});
   enemies.forEach(e=>{e.dead=false;e.hp=2;e.m.visible=true;});
@@ -6387,8 +6399,8 @@ function volley(){const n=boss.phase===2?6:4,src=new THREE.Vector3();boss.eye.ge
     const m=new THREE.Mesh(new THREE.SphereGeometry(0.4,10,10),new THREE.MeshBasicMaterial({color:0xff8a4c}));m.position.copy(src);scene.add(m);ebolts.push({m,v:dir.multiplyScalar(12),life:4});}beep(300,.1,'square',150);}
 function defeat(){boss.dead=true;boss.active=false;boss.g.visible=false;H.boss.style.display='none';ebolts.forEach(b=>scene.remove(b.m));ebolts.length=0;
   {const def=worldPower();if(def){const got=grantPower(def.id);if(got){buildPowHud();setTimeout(()=>showPowerBanner(got),800);}}}
-  burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj('The Heavens is restored!');
-  setTimeout(()=>{playing=false;hc('winStats').textContent='Relics '+relicN+'/4 · Sigils '+sigilN+'/3';hc('win').style.display='flex';},1500);}
+  burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj(WORLDNAME+' is restored!');try{document.querySelector('#win h1').textContent=WORLDNAME.toUpperCase()+' AWAKENED';}catch(e){}
+  setTimeout(()=>{playing=false;hc('winStats').textContent=(worldPower()?'\u2726 '+worldPower().name+' earned':'Dimension cleared');hc('win').style.display='flex';},1500);}
 
 /* ================= POST-FX (cinematic: bloom + color grade + FXAA) ================= */
 let composer=null,bloomPass=null,fxaaPass=null;
@@ -6437,7 +6449,8 @@ function update(dt){
     else player.jumpBuf=0;
   }
   let grav=T.grav;
-  if(!player.onGround&&player.vel.y<0&&holdJump){if(hasPow('celestial')){grav=T.grav*0.12;player.vel.y=Math.max(player.vel.y,-3.0);}else if(hasPow('glide')){grav=T.grav*0.28;player.vel.y=Math.max(player.vel.y,-3.8);}}
+  if(!player.onGround&&holdJump&&hasPow('celestial')){grav=0;player.vel.y+=(2.2-player.vel.y)*Math.min(1,dt*2.5);}
+  else if(!player.onGround&&player.vel.y<0&&holdJump&&hasPow('glide')){grav=T.grav*0.28;player.vel.y=Math.max(player.vel.y,-3.8);}
   if(player.pounding)grav=T.grav*2.6;
   player.vel.y+=grav*dt;player.pos.x+=player.vel.x*dt;player.pos.z+=player.vel.z*dt;player.pos.y+=player.vel.y*dt;
   const sup=supportAt(player.pos.x,player.pos.z);
