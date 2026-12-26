@@ -5815,6 +5815,29 @@ const WORLDID='nexus';/*world-id*/
 const WORLDNAME='The Nexus';
 const LUSH=['trotopia','stratopia','mesopia','inesia','nexus'].includes(WORLDID);
 const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
+/* ================= STORY LAYER (grounded in Cloud Boy Issue 1 + GDD) ================= */
+const STORY={
+ nexus:{who:"Nimbus",beat:"The Nexus binds the Nine Worlds. Nero\u2019s shadow seeps through the portals \u2014 enter each world, free its guardian, and reclaim its power.",clear:""},
+ trotopia:{who:"Nimbus",beat:"Nimbus dives beneath the clouds to buried ruins \u2014 proof that humans once walked the Nine Worlds. Something old and faded stirs below.",clear:"The Hidden Earth remembers you \u2014 Sky Leap is yours."},
+ stratopia:{who:"Stratopian Warrior",beat:"Stratopia, the radiant cloud kingdom from your dreams \u2014 but its color is draining into shadow. A Stratopian Warrior vows to stand with you.",clear:"Stratopia shines again \u2014 you can ride the wind with Cloud Glide."},
+ thermesia:{who:"Cirra",beat:"A blinding land where everything hardens to gold. The Gilded King was a protector once \u2014 now Nero\u2019s corruption grips his crown.",clear:"Thermesia is freed \u2014 Cliff Grip is yours."},
+ inesia:{who:"Cirra",beat:"Nothing here is where it seems. See through the Mirage to find the Grand Illusionist behind the lies.",clear:"The illusions fall \u2014 Mirage Dash is yours."},
+ magnopia:{who:"Cirra",beat:"Floating sky-labs and magnetic engines. MAGNUS, the machine-guardian, runs wild under Nero\u2019s command.",clear:"Magnopia powers down \u2014 Quantum Charge is yours."},
+ mesopia:{who:"Nimbus",beat:"Endless overgrowth and living cities. The Titan Grower\u2019s roots have turned against the people they once fed.",clear:"Mesopia breathes again \u2014 Growth Step is yours."},
+ extopia:{who:"Stratopian Warrior",beat:"The cold exile-world of shadow. The Banished King guards a truth that Nero would rather keep buried.",clear:"Extopia is at peace \u2014 Shadow Veil is yours."},
+ core:{who:"Cirra",beat:"Deep in the molten heart of the worlds, the ancient engines still turn. The Core Guardian protects their secret.",clear:"The Core is calmed \u2014 Core Pulse is yours."},
+ heavens:{who:"Stratopian Warrior",beat:"The final ascent. Gather every power and climb to Lord Nero\u2019s throne \u2014 he would collapse the Nine Worlds into one sky he alone rules.",clear:"The Nine Worlds are free \u2014 Celestial Flight is yours."},
+};
+(function(){const st=document.createElement("style");st.textContent=
+ "#storycard{position:fixed;left:50%;top:60px;transform:translate(-50%,-14px);z-index:55;max-width:min(560px,92vw);background:linear-gradient(180deg,rgba(10,22,38,.95),rgba(10,22,38,.86));border:1px solid #7fd8ff55;border-radius:14px;padding:13px 18px;opacity:0;transition:all .5s;pointer-events:none;box-shadow:0 14px 40px #000a;text-align:left}"+
+ "#storycard.show{opacity:1;transform:translate(-50%,0)}"+
+ "#storycard .sw{font-size:11px;letter-spacing:2px;color:#7fd8ff;font-weight:bold;text-transform:uppercase}"+
+ "#storycard .sb{font-size:14px;color:#eaf7ff;line-height:1.5;margin-top:4px}";
+ document.head.appendChild(st);})();
+let storyEl=null,storyT=0;
+function showStory(){const s=STORY[WORLDID];if(!s||!s.beat)return;if(!storyEl){storyEl=document.createElement("div");storyEl.id="storycard";document.getElementById("hud").appendChild(storyEl);}
+ storyEl.innerHTML='<div class="sw">'+(s.who||"Nimbus")+'</div><div class="sb">'+s.beat+'</div>';storyEl.classList.add("show");storyT=9;}
+function hideStory(){if(storyEl)storyEl.classList.remove("show");storyT=0;}
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
@@ -6136,7 +6159,7 @@ scene.add(fragGroup);
 function supportAt(x,z){let best=null;
   for(const s of solids){ if(s.kind==='disc'){const dx=x-s.x,dz=z-s.z;if(dx*dx+dz*dz<=s.r*s.r){if(best===null||s.y>best)best=s.y;}}
     else { // box with rotation
-      const dx=x-s.x,dz=z-s.z,c=Math.cos(-s.rot),si=Math.sin(-s.rot);
+      const dx=x-s.x,dz=z-s.z,c=Math.cos(s.rot),si=Math.sin(s.rot);
       const lx=dx*c-dz*si,lz=dx*si+dz*c;
       if(Math.abs(lx)<=s.hx&&Math.abs(lz)<=s.hz){if(best===null||s.y>best)best=s.y;}}}
   return best;}
@@ -6393,7 +6416,7 @@ function start(){const T=TIERS[diff];player.maxhp=T.hp;player.hp=T.hp;player.ene
   enemies.forEach(e=>{e.dead=false;e.hp=2;e.m.visible=true;});
   boss.hp=boss.maxhp;boss.state='idle';boss.active=false;boss.dead=false;boss.phase=1;boss.g.visible=false;H.boss.style.display='none';
   fragment.claimed=false;cwLight.intensity=1.6;cwCore.material.emissiveIntensity=1.1;
-  hc('title').style.display='none';hc('win').style.display='none';playing=true;ac();
+  hc('title').style.display='none';hc('win').style.display='none';playing=true;ac();setTimeout(showStory,450);
   obj('The Nexus of the Nine Worlds. Roam freely — then step into any portal to travel to that dimension. Every power you earn carries across all worlds.');hud();}
 hc('begin').onclick=start;hc('again').onclick=start;
 
@@ -6437,7 +6460,7 @@ function volley(){const n=boss.phase===2?6:4,src=new THREE.Vector3();boss.eye.ge
     const m=new THREE.Mesh(new THREE.SphereGeometry(0.4,10,10),new THREE.MeshBasicMaterial({color:0xff8a4c}));m.position.copy(src);scene.add(m);ebolts.push({m,v:dir.multiplyScalar(12),life:4});}beep(300,.1,'square',150);}
 function defeat(){boss.dead=true;boss.active=false;boss.g.visible=false;H.boss.style.display='none';ebolts.forEach(b=>scene.remove(b.m));ebolts.length=0;
   {const def=worldPower();if(def){const got=grantPower(def.id);if(got){buildPowHud();setTimeout(()=>showPowerBanner(got),800);}}}
-  burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj(WORLDNAME+' is restored!');try{document.querySelector('#win h1').textContent=WORLDNAME.toUpperCase()+' AWAKENED';}catch(e){}
+  burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj((STORY[WORLDID]&&STORY[WORLDID].clear)||(WORLDNAME+' is restored!'));try{document.querySelector('#win h1').textContent=WORLDNAME.toUpperCase()+' AWAKENED';}catch(e){}
   setTimeout(()=>{playing=false;hc('winStats').textContent=(worldPower()?'\u2726 '+worldPower().name+' earned':'Dimension cleared');hc('win').style.display='flex';},1500);}
 
 /* ================= POST-FX (cinematic: bloom + color grade + FXAA) ================= */
@@ -6468,6 +6491,7 @@ loadScenery();
 const clock=new THREE.Clock();
 function update(dt){
   if(!playing||paused){if(mixer)mixer.update(dt);return;}
+  if(storyT>0){storyT-=dt;if(storyT<=0)hideStory();}
   const T=TIERS[diff];
   if(!xr){pollPad();let f=0,r=0;if(keys['KeyW']||keys['ArrowUp'])f+=1;if(keys['KeyS']||keys['ArrowDown'])f-=1;if(keys['KeyD']||keys['ArrowRight'])r+=1;if(keys['KeyA']||keys['ArrowLeft'])r-=1;
     if(touch.active){f-=touch.my;r+=touch.mx;}
