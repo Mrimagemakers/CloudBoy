@@ -5808,6 +5808,8 @@ const MODEL_H=1.9, VOID_Y=-40;
 /* ================= RENDERER ================= */
 const app=document.getElementById('app');
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
+const WORLDID='extopia';/*world-id*/
+const LUSH=['trotopia','stratopia','mesopia','inesia'].includes(WORLDID);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
@@ -5877,14 +5879,47 @@ function normalFromTex(src,strength){const img=src.image,N=img.width;
     let nx=(l-r)*strength,ny=(u-d)*strength,nz=1,L=Math.hypot(nx,ny,nz);nx/=L;ny/=L;nz/=L;
     const p=(y*N+x)*4;od.data[p]=(nx*.5+.5)*255;od.data[p+1]=(ny*.5+.5)*255;od.data[p+2]=(nz*.5+.5)*255;od.data[p+3]=255;}
   oc.putImageData(od,0,0);const t=new THREE.CanvasTexture(o);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
+const terrainMats=[];const TKIND=new Map();
 (function(){const Base=THREE.MeshStandardMaterial,NMAP=new Map();
-  [[grassTex,2.0],[rockTex,2.6],[cliffTex,2.6],[stoneTex,2.2],[pathTex,1.6]].forEach(p=>{try{NMAP.set(p[0].image,normalFromTex(p[0],p[1]));}catch(e){}});
+  [[grassTex,2.0,'grass'],[rockTex,2.6,'rock'],[cliffTex,2.6,'cliff'],[stoneTex,2.2,'stone'],[pathTex,1.6,'path']].forEach(p=>{try{NMAP.set(p[0].image,normalFromTex(p[0],p[1]));TKIND.set(p[0].image,p[2]);}catch(e){}});
   function Patched(params){const m=new Base(params);
     try{if(params&&params.map&&params.map.image&&NMAP.has(params.map.image)&&!params.normalMap){
       const n=NMAP.get(params.map.image).clone();n.needsUpdate=true;n.wrapS=n.wrapT=THREE.RepeatWrapping;
-      n.repeat=params.map.repeat;n.offset=params.map.offset;m.normalMap=n;m.normalScale=new THREE.Vector2(0.7,0.7);m.needsUpdate=true;}}catch(e){}
+      n.repeat=params.map.repeat;n.offset=params.map.offset;m.normalMap=n;m.normalScale=new THREE.Vector2(0.7,0.7);m.needsUpdate=true;
+      terrainMats.push({m,kind:TKIND.get(params.map.image)});}}catch(e){}
     return m;}
   Patched.prototype=Base.prototype;THREE.MeshStandardMaterial=Patched;})();
+/* ===== Real PBR terrain + nature assets borrowed from Great Outdoors Adventure ===== */
+const RTEX='../assets/tex/',RNAT='../assets/nature/';
+const forestSpots=[];let treeProtos=[],rockProto=null,realNatureDone=false;
+function avgColor(ctex){try{const c=ctex.image,x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let r=0,g=0,bl=0;const n=c.width*c.height;for(let i=0;i<x.length;i+=4){r+=x[i];g+=x[i+1];bl+=x[i+2];}r/=n*255;g/=n*255;bl/=n*255;const l=Math.max(.0001,r*.299+g*.587+bl*.114);return new THREE.Color(r/l,g/l,bl/l);}catch(e){return new THREE.Color(1,1,1);}}
+function loadTerrainTex(){try{const tl=new THREE.TextureLoader();
+  const mk=(f,rep,srgb)=>{const t=tl.load(RTEX+f);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;if(srgb)t.encoding=THREE.sRGBEncoding;return t;};
+  const lush=LUSH;
+  const grass=mk(lush?'grass_green.jpg':'dirt.jpg',5,1),grassN=mk(lush?'grass_green_n.jpg':'dirt_n.jpg',5,0),rock=mk('rock.jpg',4,1),rockN=mk('rock_n.jpg',4,0);
+  const tint={grass:avgColor(grassTex),rock:avgColor(rockTex),cliff:avgColor(cliffTex),stone:avgColor(stoneTex),path:avgColor(pathTex)};
+  for(const e of terrainMats){const m=e.m;if(!m)continue;
+    if(e.kind==='grass'){m.map=grass;m.normalMap=grassN;m.color.copy(tint.grass).multiplyScalar(0.92);}
+    else{m.map=rock;m.normalMap=rockN;m.color.copy(tint[e.kind]||tint.rock).multiplyScalar(0.92);}
+    m.normalScale=new THREE.Vector2(0.9,0.9);m.roughness=1;m.needsUpdate=true;}
+}catch(e){}}
+let natGrace=null;
+function maybeSpawn(){if(realNatureDone)return;if(natGrace)clearTimeout(natGrace);natGrace=setTimeout(()=>{if(treeProtos.length)spawnRealNature();},500);}
+function loadNature(){try{const gl=new THREE.GLTFLoader();
+  const norm=(root,h)=>{const box=new THREE.Box3().setFromObject(root);const sz=new THREE.Vector3();box.getSize(sz);root.userData.base=h/(sz.y||1);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;}});return root;};
+  gl.load(RNAT+'birch.glb',g=>{treeProtos.push({o:norm(g.scene,4.2),w:5});maybeSpawn();},undefined,()=>{});
+  gl.load(RNAT+'plants.glb',g=>{treeProtos.push({o:norm(g.scene,1.1),w:2});maybeSpawn();},undefined,()=>{});
+  gl.load(RNAT+'rocks.glb',g=>{rockProto=norm(g.scene,1.6);},undefined,()=>{});
+  setTimeout(()=>{if(!realNatureDone){if(treeProtos.length)spawnRealNature();else fallbackForest();}},6000);
+}catch(e){fallbackForest();}}
+function pickTree(){let tot=0;treeProtos.forEach(t=>tot+=t.w);let r=Math.random()*tot;for(const t of treeProtos){if((r-=t.w)<=0)return t;}return treeProtos[0];}
+function spawnRealNature(){if(realNatureDone)return;realNatureDone=true;
+  for(const sp of forestSpots){
+    if(rockProto&&Math.random()<0.12){const rk=rockProto.clone();rk.scale.setScalar((rockProto.userData.base||1)*(0.6+Math.random()*0.8));rk.position.set(sp.x,sp.y,sp.z);rk.rotation.y=Math.random()*6.28;scene.add(rk);continue;}
+    const pr=pickTree();if(!pr){tree(sp.x,sp.y,sp.z,sp.s);continue;}
+    const t=pr.o.clone();t.scale.setScalar(pr.o.userData.base*sp.s);t.position.set(sp.x,sp.y,sp.z);t.rotation.y=Math.random()*6.28;scene.add(t);}
+}
+function fallbackForest(){if(realNatureDone)return;realNatureDone=true;for(const sp of forestSpots)tree(sp.x,sp.y,sp.z,sp.s);}
 
 /* ===== instanced grass tufts (desktop only) ===== */
 const bladeTex=(function(){const c=document.createElement('canvas');c.width=16;c.height=32;const x=c.getContext('2d');
@@ -5950,7 +5985,7 @@ function terracedIsland(cx,cz,topY,topR){
   for(let i=0;i<topR*0.8;i++){const a=Math.random()*6.28,rr=topR*(0.82+Math.random()*0.14);
     const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(0.35+Math.random()*0.7,0),new THREE.MeshStandardMaterial({map:rockTex.clone(),roughness:1}));
     rk.position.set(Math.cos(a)*rr,topY+0.05,Math.sin(a)*rr);rk.rotation.set(Math.random(),Math.random(),Math.random());rk.castShadow=true;g.add(rk);}
-  if(!MOBILE)addGrass(g,topR,topY);
+  if(!MOBILE&&LUSH)addGrass(g,topR,topY);
   scene.add(g);
   solids.push({kind:'disc',x:cx,z:cz,y:topY,r:topR-0.6});
   return {g,cx,cz,topY,topR};
@@ -5965,7 +6000,7 @@ function tree(x,y,z,s){const g=new THREE.Group();g.position.set(x,y,z);s=s||1;
     b.castShadow=true;b.receiveShadow=true;g.add(b);});
   scene.add(g);}
 function forest(cx,cz,topY,topR,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,r=Math.random()*topR*0.82;
-  tree(cx+Math.cos(a)*r,topY,cz+Math.sin(a)*r,0.55+Math.random()*0.5);}}
+  forestSpots.push({x:cx+Math.cos(a)*r,y:topY,z:cz+Math.sin(a)*r,s:0.55+Math.random()*0.5});}}
 function waterfall(x,y,z,w,h,rotY){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotY||0;
   const mat=new THREE.MeshBasicMaterial({map:fallTex.clone(),transparent:true,side:THREE.DoubleSide,depthWrite:false});
   mat.map.wrapT=THREE.RepeatWrapping;mat.map.repeat.set(1,Math.max(1,h/6));
@@ -6131,7 +6166,6 @@ function hud(){H.hearts.textContent='❤'.repeat(Math.max(0,player.hp))+'♡'.re
 function obj(s){H.obj.textContent=s;}
 
 /* ================= POWERS — Metroidvania progression that persists across all Nine Worlds ================= */
-const WORLDID='extopia';/*world-id*/
 const POWER_DEFS=[
  {id:'skyleap',   name:'Sky Leap',        world:'trotopia', glyph:'\u21C8', desc:'Double jump \u2014 press Jump again in mid-air.'},
  {id:'glide',     name:'Cloud Glide',     world:'stratopia',glyph:'\u2601', desc:'Hold Jump while falling to glide across wide gaps.'},
@@ -6376,6 +6410,8 @@ function initFX(){ if(!FX_ON)return;
 }
 initFX();
 
+loadTerrainTex();loadNature();
+
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();
 function update(dt){
@@ -6468,6 +6504,7 @@ window.__CB={player,pivot,relics,boss,fragment,start,TIERS,
   forceBoss(){relicN=3;player.pos.copy(fragment.pos);tryRestore();},
   get senseOn(){return senseOn;},
   hasPow,grantPow:grantPower,powers(){return [...POWERS];},doPower,worldId:WORLDID,
+  nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},
   tp(x,z){player.pos.set(x,player.pos.y,z);}};
 })();
 </script>
