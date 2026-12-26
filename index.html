@@ -88,6 +88,15 @@
   .modal.open{display:flex;}
   .modal video{max-width:min(960px,96vw);max-height:86vh;border-radius:14px;box-shadow:0 30px 80px #000c;background:#000;}
   .modal .x{position:absolute;top:16px;right:20px;font-size:30px;color:#fff;cursor:pointer;background:none;border:none;line-height:1;}
+  .codex{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px;}
+  .pc{display:flex;gap:11px;align-items:center;background:#0e2742;border:1px solid #ffffff1a;border-radius:13px;padding:12px 14px;opacity:.5;filter:grayscale(.8);transition:all .3s;}
+  .pc.on{opacity:1;filter:none;border-color:#7fd8ff55;box-shadow:0 8px 22px #00000044;}
+  .pc .pg{width:40px;height:40px;flex:0 0 40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;background:#0a1c2e;color:#5f7183;}
+  .pc.on .pg{background:linear-gradient(180deg,#1b5078,#0f3350);color:#eaf7ff;box-shadow:0 0 12px #39b6ff44;}
+  .pc .pn{font-weight:bold;font-size:14px;color:#dfeefc;}
+  .pc .pw2{font-size:11.5px;color:#9fc2da;}
+  .pc.on .pn{color:#ffe08a;}
+  .codexnote{text-align:center;color:#8fb0c8;font-size:12.5px;margin-top:10px;}
 </style>
 </head>
 <body>
@@ -114,6 +123,10 @@
   <div class="section-h">Oliver's Journey</div>
   <div class="section-sub">From an ordinary kid chased through the clouds to the hero who holds the Nine Worlds together.</div>
   <div class="journey" id="journey"></div>
+
+  <div class="section-h">Powers of the Nine Worlds</div>
+  <div class="section-sub">Each guardian you defeat grants a power Oliver keeps forever — and carries into every other world. New powers open paths the base kit can't reach.</div>
+  <div class="codex" id="codex"></div>
 
   <div class="section-h" id="worlds">The Nine Worlds — all playable</div>
   <div class="section-sub">Each world is its own full level: explore, recover the Cloud Relics, use its unique power, and defeat its guardian. Your progress is saved on this device.</div>
@@ -247,6 +260,27 @@ document.getElementById('trailerBtn').onclick=openT;
 document.getElementById('modalX').onclick=closeT;
 modal.addEventListener('click',e=>{if(e.target===modal)closeT();});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeT();});
+
+/* powers codex — reads what Oliver has earned across the Nine Worlds */
+const POWERS_META=[
+ {id:'skyleap',n:'Sky Leap',w:'Trotopia',g:'\u21C8'},
+ {id:'glide',n:'Cloud Glide',w:'Stratopia',g:'\u2601'},
+ {id:'cliffgrip',n:'Cliff Grip',w:'Thermesia',g:'\u26F0'},
+ {id:'miragedash',n:'Mirage Dash',w:'Inesia',g:'\u2726'},
+ {id:'quantum',n:'Quantum Charge',w:'Magnopia',g:'\u25CE'},
+ {id:'growth',n:'Growth Step',w:'Mesopia',g:'\u2767'},
+ {id:'shadow',n:'Shadow Veil',w:'Extopia',g:'\u25D0'},
+ {id:'corepulse',n:'Core Pulse',w:'The Core',g:'\u2742'},
+ {id:'celestial',n:'Celestial Flight',w:'The Heavens',g:'\u2736'},
+];
+(function(){let earned=new Set();try{earned=new Set(JSON.parse(localStorage.getItem('cloudboy:powers')||'[]'));}catch(e){}
+  const el=document.getElementById('codex');
+  POWERS_META.forEach(p=>{const on=earned.has(p.id);const d=document.createElement('div');d.className='pc'+(on?' on':'');
+    d.innerHTML='<div class="pg">'+(on?p.g:'\u25CB')+'</div><div><div class="pn">'+(on?p.n:'???')+'</div><div class="pw2">'+(on?'from '+p.w:'Clear '+p.w)+'</div></div>';
+    el.appendChild(d);});
+  const note=document.createElement('div');note.className='codexnote';
+  note.textContent=earned.size>=9?'\u2605 Every power mastered — Cloud Boy commands the whole sky.':'Powers earned: '+earned.size+' / 9 · defeat each world\u2019s guardian to earn its power.';
+  el.parentNode.insertBefore(note,el.nextSibling);})();
 
 /* drifting cloud decor */
 for(let i=0;i<6;i++){const c=document.createElement('div');c.className='cloud';
