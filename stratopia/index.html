@@ -5785,6 +5785,7 @@
 } )();
 
 </script>
+<script src="../assets/world-visuals.js"></script>
 <script>
 (function(){
 "use strict";
@@ -5805,6 +5806,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
 const WORLDID='stratopia';/*world-id*/
 const WORLDNAME='Stratopia';
+const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
 const LUSH=['trotopia','stratopia','mesopia','inesia'].includes(WORLDID);
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
@@ -5990,6 +5992,7 @@ function terracedIsland(cx,cz,topY,topR){
   for(let i=0;i<topR*0.8;i++){const a=Math.random()*6.28,rr=topR*(0.82+Math.random()*0.14);
     const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(0.35+Math.random()*0.7,0),new THREE.MeshStandardMaterial({map:rockTex.clone(),roughness:1}));
     rk.position.set(Math.cos(a)*rr,topY+0.05,Math.sin(a)*rr);rk.rotation.set(Math.random(),Math.random(),Math.random());rk.castShadow=true;g.add(rk);}
+  if(ENV)ENV.reshape(g,cx,cz,topY,topR);
   if(!MOBILE&&LUSH)addGrass(g,topR,topY);
   scene.add(g);
   solids.push({kind:'disc',x:cx,z:cz,y:topY,r:topR-0.6});
@@ -6377,7 +6380,7 @@ function defeat(){ {const def=worldPower();if(def){const got=grantPower(def.id);
   burst(boss.g.position,0xffd45a,60,6);chord([523,659,784,1046]);obj(WORLDNAME+' is restored!');try{document.querySelector('#win h1').textContent=WORLDNAME.toUpperCase()+' AWAKENED';}catch(e){}
   setTimeout(()=>{playing=false;hc('winStats').textContent=(worldPower()?'\u2726 '+worldPower().name+' earned':'Dimension cleared');hc('win').style.display='flex';},1500);}
 
-loadTerrainTex();loadNature();loadScenery();
+loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();loadScenery();
 
 /* ================= POST-FX (cinematic: bloom + color grade + FXAA) ================= */
 let composer=null,bloomPass=null,fxaaPass=null;
@@ -6398,6 +6401,8 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
 initFX();
+if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
+
 
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();
@@ -6486,7 +6491,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(0.05,clock.getDelta());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(bloomPass)bloomPass.setSize(innerWidth,innerHeight);
     if(fxaaPass)fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}});
-window.__CB={player,pivot,sigils,relics,boss,start,TIERS,
+window.__CB={environment(){return ENV?ENV.stats():null;},player,pivot,sigils,relics,boss,start,TIERS,
   litAll(){sigils.forEach(s=>{if(!s.lit){s.lit=true;sigilN++;}});obj('test');},
   hasPow,grantPow:grantPower,powers(){return [...POWERS];},doPower,worldId:WORLDID,
   nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},

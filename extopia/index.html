@@ -5792,6 +5792,7 @@
 } )();
 
 </script>
+<script src="../assets/world-visuals.js"></script>
 <script>
 (function(){
 "use strict";
@@ -5811,6 +5812,7 @@ const app=document.getElementById('app');
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
 const WORLDID='extopia';/*world-id*/
 const WORLDNAME='Extopia';
+const ENV=window.CBEnvironment?window.CBEnvironment.create(THREE,WORLDID,MOBILE):null;
 const LUSH=['trotopia','stratopia','mesopia','inesia'].includes(WORLDID);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
@@ -6002,6 +6004,7 @@ function terracedIsland(cx,cz,topY,topR){
   for(let i=0;i<topR*0.8;i++){const a=Math.random()*6.28,rr=topR*(0.82+Math.random()*0.14);
     const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(0.35+Math.random()*0.7,0),new THREE.MeshStandardMaterial({map:rockTex.clone(),roughness:1}));
     rk.position.set(Math.cos(a)*rr,topY+0.05,Math.sin(a)*rr);rk.rotation.set(Math.random(),Math.random(),Math.random());rk.castShadow=true;g.add(rk);}
+  if(ENV)ENV.reshape(g,cx,cz,topY,topR);
   if(!MOBILE&&LUSH)addGrass(g,topR,topY);
   scene.add(g);
   solids.push({kind:'disc',x:cx,z:cz,y:topY,r:topR-0.6});
@@ -6438,7 +6441,9 @@ function initFX(){ if(!FX_ON)return;
 }
 initFX();
 
-loadTerrainTex();loadNature();loadScenery();
+loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
+if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
+loadScenery();
 
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();
@@ -6528,7 +6533,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(0.05,clock.getDelta());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(bloomPass)bloomPass.setSize(innerWidth,innerHeight);
     if(fxaaPass)fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}});
-window.__CB={player,pivot,relics,boss,fragment,start,TIERS,
+window.__CB={environment(){return ENV?ENV.stats():null;},player,pivot,relics,boss,fragment,start,TIERS,
   giveRelics(){relics.forEach(r=>{if(!r.got){r.got=true;r.m.visible=false;relicN++;}});},
   forceBoss(){relicN=3;player.pos.copy(fragment.pos);tryRestore();},
   get senseOn(){return senseOn;},
