@@ -6027,7 +6027,7 @@ mountains(-560,0x7fa8c8,260,14); mountains(-420,0x8fb6d2,200,12); mountains(-320
 /* ================= WORLD / TERRAIN ================= */
 const solids=[]; // {kind:'disc',x,z,y,r} or {kind:'box',x,z,y,hx,hz}
 const spawn=new THREE.Vector3(0,0.2,0);
-const ISLES=[];
+const ISLES=[];const blockers=[];
 function terracedIsland(cx,cz,topY,topR){
   const g=new THREE.Group(); g.position.set(cx,0,cz);
   // GREEN grass top = the walking surface
@@ -6247,7 +6247,7 @@ const BUILD={
  heavens:{wall:0xf4f8ff,roof:0xdfe8ff,accent:0xcfe8ff,top:"spire",round:false,win:true,winc:0xcfe8ff},
  nexus:{wall:0xe6eef7,roof:0xbcd0e6,accent:0x9ad8ff,top:"spire",round:false,win:true,winc:0x9ad8ff},
 };
-function makeBuilding(st,h,wd){var g=new THREE.Group();
+function makeBuilding(st,h,wd,roofOverride){var g=new THREE.Group();var top=roofOverride||st.top;
  var wallM=new THREE.MeshStandardMaterial({color:st.wall,roughness:st.rough!=null?st.rough:0.85,metalness:st.metal||0});
  var body=st.round?new THREE.Mesh(new THREE.CylinderGeometry(wd*0.5,wd*0.55,h,12),wallM):new THREE.Mesh(new THREE.BoxGeometry(wd,h,wd),wallM);
  body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
@@ -6257,19 +6257,35 @@ function makeBuilding(st,h,wd){var g=new THREE.Group();
    for(var sx=-1;sx<=1;sx+=2){var pane=new THREE.Mesh(new THREE.BoxGeometry(wd*0.55,0.5,0.06),wm);pane.position.set(0,yy,sx*(wd*0.5+0.03));g.add(pane);}
    for(var sz=-1;sz<=1;sz+=2){var p2=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5,wd*0.55),wm);p2.position.set(sz*(wd*0.5+0.03),yy,0);g.add(p2);}}}
  var roofM=new THREE.MeshStandardMaterial({color:st.roof,roughness:0.7,metalness:st.metal||0});
- if(st.top==="spire"){var sp=new THREE.Mesh(new THREE.ConeGeometry(wd*0.44,h*0.75,10),roofM);sp.position.y=h+h*0.37;sp.castShadow=true;g.add(sp);
+ if(top==="spire"){var sp=new THREE.Mesh(new THREE.ConeGeometry(wd*0.44,h*0.75,10),roofM);sp.position.y=h+h*0.37;sp.castShadow=true;g.add(sp);
   var tip=new THREE.Mesh(new THREE.SphereGeometry(wd*0.13,10,8),new THREE.MeshStandardMaterial({color:st.accent,emissive:st.accent,emissiveIntensity:0.9}));tip.position.y=h+h*0.75;g.add(tip);}
- else if(st.top==="dome"){var dm=new THREE.Mesh(new THREE.SphereGeometry(wd*0.56,16,10,0,6.283,0,Math.PI/2),roofM);dm.position.y=h;dm.castShadow=true;g.add(dm);}
- else if(st.top==="pyramid"){var py=new THREE.Mesh(new THREE.ConeGeometry(wd*0.82,h*0.45,4),roofM);py.position.y=h+h*0.22;py.rotation.y=Math.PI/4;py.castShadow=true;g.add(py);}
+ else if(top==="dome"){var dm=new THREE.Mesh(new THREE.SphereGeometry(wd*0.56,16,10,0,6.283,0,Math.PI/2),roofM);dm.position.y=h;dm.castShadow=true;g.add(dm);}
+ else if(top==="pyramid"){var py=new THREE.Mesh(new THREE.ConeGeometry(wd*0.82,h*0.45,4),roofM);py.position.y=h+h*0.22;py.rotation.y=Math.PI/4;py.castShadow=true;g.add(py);}
  else{var fl=new THREE.Mesh(new THREE.BoxGeometry(wd*1.1,0.3,wd*1.1),roofM);fl.position.y=h+0.15;fl.castShadow=true;g.add(fl);}
  return g;}
-function buildSettlement(){try{var st=BUILD[WORLDID]||BUILD.nexus;if(!st)return;var bq=(CBQ.grass?1:0.55)*(MOBILE?0.65:1);
- for(var k=0;k<ISLES.length;k++){var is=ISLES[k];if(is.topR<6)continue;
-  var n=Math.max(3,Math.min(11,Math.round(is.topR*0.55*bq)));var a0=Math.random()*6.283;
-  for(var i=0;i<n;i++){var a=a0+i/n*6.283+(Math.random()-0.5)*0.35;var rr=is.topR*(0.56+Math.random()*0.22);
-   var x=is.cx+Math.cos(a)*rr,z=is.cz+Math.sin(a)*rr;var y=supportAt(x,z);if(y===null)y=is.topY;
-   var h=3.5+Math.random()*7.5,wd=2.1+Math.random()*2.3;
-   var b=makeBuilding(st,h,wd);b.position.set(x,y,z);b.rotation.y=Math.atan2(is.cx-x,is.cz-z);scene.add(b);}}
+function nearCollectible(x,z){for(var r=0;r<relics.length;r++){var m=relics[r].m;if(m&&Math.hypot(x-m.position.x,z-m.position.z)<4.3)return true;}
+ if(typeof fragment!=="undefined"&&fragment&&fragment.pos&&Math.hypot(x-fragment.pos.x,z-fragment.pos.z)<5)return true;
+ if(typeof spawn!=="undefined"&&spawn&&Math.hypot(x-spawn.x,z-spawn.z)<5.5)return true;return false;}
+function addPlaza(cx,cz,y,st){var tex=(typeof stoneTex!=="undefined"&&stoneTex)?stoneTex.clone():null;
+ var pm=new THREE.MeshStandardMaterial({map:tex,color:0xbdb4a2,roughness:0.95});if(tex)tex.repeat.set(4,4);
+ var plaza=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.6,0.3,30),pm);plaza.position.set(cx,y+0.03,cz);plaza.receiveShadow=true;scene.add(plaza);
+ var ob=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.62,5.2,6),new THREE.MeshStandardMaterial({color:st.wall,roughness:0.6,metalness:st.metal||0}));ob.position.set(cx,y+2.6,cz);ob.castShadow=true;scene.add(ob);
+ var tip=new THREE.Mesh(new THREE.OctahedronGeometry(0.6,0),new THREE.MeshStandardMaterial({color:st.accent,emissive:st.accent,emissiveIntensity:1.0}));tip.position.set(cx,y+5.8,cz);scene.add(tip);
+ blockers.push({x:cx,z:cz,r:1.0});}
+function buildSettlement(){try{var st=BUILD[WORLDID]||BUILD.nexus;if(!st)return;var bq=(CBQ.grass?1:0.6)*(MOBILE?0.7:1);
+ var roofs=[st.top,st.top,"flat","dome"];var biggest=null;
+ for(var k=0;k<ISLES.length;k++){var is=ISLES[k];if(!biggest||is.topR>biggest.topR)biggest=is;if(is.topR<6)continue;
+  var rings=[0.58,0.75];
+  for(var ri=0;ri<rings.length;ri++){var frac=rings[ri];
+   var n=Math.max(3,Math.min(12,Math.round(is.topR*(ri===0?0.4:0.55)*bq)));var a0=Math.random()*6.283;
+   for(var i=0;i<n;i++){var a=a0+i/n*6.283+(Math.random()-0.5)*0.3;var rr=is.topR*(frac+(Math.random()-0.5)*0.05);
+    var x=is.cx+Math.cos(a)*rr,z=is.cz+Math.sin(a)*rr;var y=supportAt(x,z);if(y===null)continue;
+    var house=Math.random()<0.3;var h=house?(2.6+Math.random()*1.8):(4.5+Math.random()*7);var wd=house?(1.8+Math.random()*1.0):(2.2+Math.random()*2.2);
+    var roof=roofs[(Math.random()*roofs.length)|0];
+    var b=makeBuilding(st,h,wd,roof);b.position.set(x,y,z);b.rotation.y=Math.atan2(is.cx-x,is.cz-z)+(Math.random()-0.5)*0.2;scene.add(b);
+    if(!nearCollectible(x,z))blockers.push({x:x,z:z,r:wd*0.5+0.35});}}
+ }
+ if(biggest&&biggest.topR>=9)addPlaza(biggest.cx,biggest.cz,biggest.topY,st);
 }catch(e){console.warn("settlement",e);}}
 const npcs=[];
 function makeNPC(cloth,skin,hairc){var g=new THREE.Group();
@@ -6601,6 +6617,7 @@ function update(dt){
   else if(!player.onGround&&player.vel.y<0&&holdJump&&hasPow('glide')){grav=T.grav*0.28;player.vel.y=Math.max(player.vel.y,-3.8);}
   if(player.pounding)grav=T.grav*2.6;
   player.vel.y+=grav*dt;player.pos.x+=player.vel.x*dt;player.pos.z+=player.vel.z*dt;player.pos.y+=player.vel.y*dt;
+  for(var _bi=0;_bi<blockers.length;_bi++){var _bk=blockers[_bi],_bdx=player.pos.x-_bk.x,_bdz=player.pos.z-_bk.z,_bd=Math.hypot(_bdx,_bdz),_br=_bk.r+0.45;if(_bd<_br&&_bd>1e-4){var _bp=(_br-_bd)/_bd;player.pos.x+=_bdx*_bp;player.pos.z+=_bdz*_bp;}}
   const sup=supportAt(player.pos.x,player.pos.z);
   if(sup!==null&&player.vel.y<=0&&player.pos.y<=sup+0.1&&player.pos.y>sup-2.5){player.pos.y=sup;var _vy=player.vel.y;player.vel.y=0;
     if(!player.onGround){dust(player.pos.clone(),Math.min(1,Math.abs(_vy)/18));
