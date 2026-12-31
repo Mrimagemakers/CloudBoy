@@ -6294,6 +6294,19 @@ function makeBuilding(st,h,wd,roofOverride){var g=new THREE.Group();var top=roof
  else if(top==="pyramid"){var py=new THREE.Mesh(new THREE.ConeGeometry(wd*0.82,h*0.45,4),roofM);py.position.y=h+h*0.22;py.rotation.y=Math.PI/4;py.castShadow=true;g.add(py);}
  else{var fl=new THREE.Mesh(new THREE.BoxGeometry(wd*1.1,0.3,wd*1.1),roofM);fl.position.y=h+0.15;fl.castShadow=true;g.add(fl);}
  return g;}
+const GROUNDED={trotopia:["grass",0xffffff],thermesia:["path",0xe8c878],mesopia:["grass",0xd0ea9a],extopia:["stone",0xcdd4de],core:["rock",0x9a5230]};
+function buildGround(){try{var cfg=GROUNDED[WORLDID];if(!cfg)return;
+ var tm={grass:grassTex,rock:rockTex,stone:stoneTex,path:pathTex,cliff:cliffTex};var src=tm[cfg[0]]||grassTex;
+ var tex=src.clone();tex.needsUpdate=true;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;var R=150;tex.repeat.set(R/3.5,R/3.5);
+ var mat=new THREE.MeshStandardMaterial({map:tex,color:cfg[1],roughness:1});
+ var gy=-0.5;
+ var ground=new THREE.Mesh(new THREE.CylinderGeometry(R,R*0.92,4,56,1),mat);ground.position.y=gy-2;ground.receiveShadow=true;ground.castShadow=false;scene.add(ground);
+ // scattered boulders/mounds for texture on the plain
+ for(var i=0;i<40;i++){var a=Math.random()*6.283,rr=22+Math.random()*110;var x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+  var rk=new THREE.Mesh(new THREE.DodecahedronGeometry(0.8+Math.random()*2.6,0),new THREE.MeshStandardMaterial({map:rockTex.clone(),color:cfg[1],roughness:1}));
+  rk.position.set(x,gy+0.1,z);rk.rotation.set(Math.random(),Math.random(),Math.random());rk.castShadow=true;rk.receiveShadow=true;scene.add(rk);}
+ solids.push({kind:"disc",x:0,z:0,y:gy,r:R});
+}catch(e){console.warn("ground",e);}}
 function nearCollectible(x,z){for(var r=0;r<relics.length;r++){var m=relics[r].m;if(m&&Math.hypot(x-m.position.x,z-m.position.z)<4.3)return true;}
  if(typeof fragment!=="undefined"&&fragment&&fragment.pos&&Math.hypot(x-fragment.pos.x,z-fragment.pos.z)<5)return true;
  if(typeof spawn!=="undefined"&&spawn&&Math.hypot(x-spawn.x,z-spawn.z)<5.5)return true;return false;}
@@ -6623,7 +6636,7 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass=new THREE.ShaderPass(THREE.FXAAShader);const pr=renderer.getPixelRatio();
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
-initFX();applyQuality();buildWeather();buildSettlement();spawnNPCs();
+initFX();applyQuality();buildWeather();buildGround();buildSettlement();spawnNPCs();
 
 loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
 if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
@@ -6729,7 +6742,7 @@ window.__CB={environment(){return ENV?ENV.stats():null;},quality(){return {name:
   get senseOn(){return senseOn;},
   hasPow,grantPow:grantPower,powers(){return [...POWERS];},doPower,worldId:WORLDID,
   nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},
-  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},npcN(){return npcs.length;},isleN(){return ISLES.length;},playing(){return playing;}};
+  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},npcN(){return npcs.length;},isleN(){return ISLES.length;},grounded(){return !!GROUNDED[WORLDID];},playing(){return playing;}};
 })();
 
 /* graphics preset selector on the title screen */
