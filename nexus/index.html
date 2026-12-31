@@ -5803,6 +5803,7 @@
 
 } )();
 
+
 </script>
 <script src="../assets/world-visuals.js"></script>
 <script>
@@ -6040,11 +6041,12 @@ mountains(-560,0x8f9e96,260,14); mountains(-420,0xa6b2a2,200,12); mountains(-320
 /* ================= WORLD / TERRAIN ================= */
 const solids=[]; // {kind:'disc',x,z,y,r} or {kind:'box',x,z,y,hx,hz}
 const spawn=new THREE.Vector3(0,0.2,0);
+const CAPTEX={trotopia:["grass",0xffffff],stratopia:["grass",0xfbffff],mesopia:["grass",0xd8f0a8],thermesia:["path",0xe8c878],inesia:["stone",0xc9b8e8],magnopia:["stone",0xb8ccdc],extopia:["stone",0xdbe2ec],core:["rock",0xb06038],nexus:["stone",0xd8e4f0],heavens:["stone",0xeaf2ff]};
 const ISLES=[];const blockers=[];
 function terracedIsland(cx,cz,topY,topR){
   const g=new THREE.Group(); g.position.set(cx,0,cz);
   // GREEN grass top = the walking surface
-  const gm=new THREE.MeshStandardMaterial({map:grassTex.clone(),roughness:1});gm.map.repeat.set(topR/2.4,topR/2.4);
+  var _ct=CAPTEX[WORLDID]||["grass",0xffffff];var _tmp={grass:grassTex,rock:rockTex,stone:stoneTex,path:pathTex,cliff:cliffTex};const gm=new THREE.MeshStandardMaterial({map:(_tmp[_ct[0]]||grassTex).clone(),color:_ct[1],roughness:1});gm.map.repeat.set(topR/2.4,topR/2.4);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(topR,topR*0.98,1.8,36,1),gm);
   cap.position.y=topY-0.9; cap.castShadow=true; cap.receiveShadow=true; g.add(cap);
   // vertical brown cliff terraces dropping straight down
