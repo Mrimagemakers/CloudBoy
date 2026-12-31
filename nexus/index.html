@@ -6040,6 +6040,7 @@ mountains(-560,0x8f9e96,260,14); mountains(-420,0xa6b2a2,200,12); mountains(-320
 /* ================= WORLD / TERRAIN ================= */
 const solids=[]; // {kind:'disc',x,z,y,r} or {kind:'box',x,z,y,hx,hz}
 const spawn=new THREE.Vector3(0,0.2,0);
+const ISLES=[];
 function terracedIsland(cx,cz,topY,topR){
   const g=new THREE.Group(); g.position.set(cx,0,cz);
   // GREEN grass top = the walking surface
@@ -6063,7 +6064,7 @@ function terracedIsland(cx,cz,topY,topR){
   if(ENV)ENV.reshape(g,cx,cz,topY,topR);
   if(CBQ.grass&&LUSH)addGrass(g,topR,topY);
   scene.add(g);
-  solids.push({kind:'disc',x:cx,z:cz,y:topY,r:topR-0.6});
+  solids.push({kind:'disc',x:cx,z:cz,y:topY,r:topR-0.6});ISLES.push({cx:cx,cz:cz,topY:topY,topR:topR});
   return {g,cx,cz,topY,topR};
 }
 function tree(x,y,z,s){const g=new THREE.Group();g.position.set(x,y,z);s=s||1;
@@ -6288,6 +6289,43 @@ function updWeather(dt){if(!weatherPts)return;var p=weatherPts.geometry.attribut
   if(p[j+1]<cy-4)p[j+1]=cy+hy;else if(p[j+1]>cy+hy)p[j+1]=cy-2;}
  weatherPts.geometry.attributes.position.needsUpdate=true;}
 /* ===== NPCs / PEOPLE (ambient wandering villagers) ===== */
+/* ===== SETTLEMENTS: themed buildings that turn islands into real places ===== */
+const BUILD={
+ trotopia:{wall:0xc3b188,roof:0x8a6f4a,accent:0xffd45a,top:"dome",round:true,win:false,rough:1},
+ stratopia:{wall:0xeef4fb,roof:0xcfe0f5,accent:0x7fd8ff,top:"spire",round:false,win:true,winc:0x8ad4ff},
+ thermesia:{wall:0xe9c766,roof:0xb8862e,accent:0xfff0a0,top:"dome",round:true,win:true,winc:0xfff0a0,metal:0.35},
+ inesia:{wall:0x9f86c9,roof:0x5b3f86,accent:0xd79cff,top:"spire",round:false,win:true,winc:0xd79cff},
+ magnopia:{wall:0x9fb4c4,roof:0x5f7488,accent:0x8fd8ff,top:"flat",round:false,win:true,winc:0x8fd8ff,metal:0.55},
+ mesopia:{wall:0xb8c78a,roof:0x6f8a3a,accent:0xcfe89a,top:"pyramid",round:false,win:true,winc:0xeaffc0},
+ extopia:{wall:0x4a4a5e,roof:0x26263a,accent:0x9a86d8,top:"spire",round:false,win:true,winc:0x9a86d8},
+ core:{wall:0x6a3a2a,roof:0x3a1a12,accent:0xff8a3a,top:"flat",round:true,win:true,winc:0xff8a3a,metal:0.4},
+ heavens:{wall:0xf4f8ff,roof:0xdfe8ff,accent:0xcfe8ff,top:"spire",round:false,win:true,winc:0xcfe8ff},
+ nexus:{wall:0xe6eef7,roof:0xbcd0e6,accent:0x9ad8ff,top:"spire",round:false,win:true,winc:0x9ad8ff},
+};
+function makeBuilding(st,h,wd){var g=new THREE.Group();
+ var wallM=new THREE.MeshStandardMaterial({color:st.wall,roughness:st.rough!=null?st.rough:0.85,metalness:st.metal||0});
+ var body=st.round?new THREE.Mesh(new THREE.CylinderGeometry(wd*0.5,wd*0.55,h,12),wallM):new THREE.Mesh(new THREE.BoxGeometry(wd,h,wd),wallM);
+ body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ if(st.win&&(CBQ.vfx||1)>=1){var wm=new THREE.MeshStandardMaterial({color:st.winc,emissive:st.winc,emissiveIntensity:0.75,roughness:0.4});
+  var rows=Math.max(1,Math.floor(h/1.7));
+  for(var r=0;r<rows;r++){var yy=1.0+r*1.55;if(yy>h-0.6)break;
+   for(var sx=-1;sx<=1;sx+=2){var pane=new THREE.Mesh(new THREE.BoxGeometry(wd*0.55,0.5,0.06),wm);pane.position.set(0,yy,sx*(wd*0.5+0.03));g.add(pane);}
+   for(var sz=-1;sz<=1;sz+=2){var p2=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5,wd*0.55),wm);p2.position.set(sz*(wd*0.5+0.03),yy,0);g.add(p2);}}}
+ var roofM=new THREE.MeshStandardMaterial({color:st.roof,roughness:0.7,metalness:st.metal||0});
+ if(st.top==="spire"){var sp=new THREE.Mesh(new THREE.ConeGeometry(wd*0.44,h*0.75,10),roofM);sp.position.y=h+h*0.37;sp.castShadow=true;g.add(sp);
+  var tip=new THREE.Mesh(new THREE.SphereGeometry(wd*0.13,10,8),new THREE.MeshStandardMaterial({color:st.accent,emissive:st.accent,emissiveIntensity:0.9}));tip.position.y=h+h*0.75;g.add(tip);}
+ else if(st.top==="dome"){var dm=new THREE.Mesh(new THREE.SphereGeometry(wd*0.56,16,10,0,6.283,0,Math.PI/2),roofM);dm.position.y=h;dm.castShadow=true;g.add(dm);}
+ else if(st.top==="pyramid"){var py=new THREE.Mesh(new THREE.ConeGeometry(wd*0.82,h*0.45,4),roofM);py.position.y=h+h*0.22;py.rotation.y=Math.PI/4;py.castShadow=true;g.add(py);}
+ else{var fl=new THREE.Mesh(new THREE.BoxGeometry(wd*1.1,0.3,wd*1.1),roofM);fl.position.y=h+0.15;fl.castShadow=true;g.add(fl);}
+ return g;}
+function buildSettlement(){try{var st=BUILD[WORLDID]||BUILD.nexus;if(!st)return;var bq=(CBQ.grass?1:0.55)*(MOBILE?0.65:1);
+ for(var k=0;k<ISLES.length;k++){var is=ISLES[k];if(is.topR<6)continue;
+  var n=Math.max(3,Math.min(11,Math.round(is.topR*0.55*bq)));var a0=Math.random()*6.283;
+  for(var i=0;i<n;i++){var a=a0+i/n*6.283+(Math.random()-0.5)*0.35;var rr=is.topR*(0.56+Math.random()*0.22);
+   var x=is.cx+Math.cos(a)*rr,z=is.cz+Math.sin(a)*rr;var y=supportAt(x,z);if(y===null)y=is.topY;
+   var h=3.5+Math.random()*7.5,wd=2.1+Math.random()*2.3;
+   var b=makeBuilding(st,h,wd);b.position.set(x,y,z);b.rotation.y=Math.atan2(is.cx-x,is.cz-z);scene.add(b);}}
+}catch(e){console.warn("settlement",e);}}
 const npcs=[];
 function makeNPC(cloth,skin,hairc){var g=new THREE.Group();
  var mB=new THREE.MeshStandardMaterial({color:cloth,roughness:.85,metalness:.05});
@@ -6588,7 +6626,7 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass=new THREE.ShaderPass(THREE.FXAAShader);const pr=renderer.getPixelRatio();
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
-initFX();applyQuality();buildWeather();spawnNPCs();
+initFX();applyQuality();buildWeather();buildSettlement();spawnNPCs();
 
 loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
 if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
@@ -6694,7 +6732,7 @@ window.__CB={environment(){return ENV?ENV.stats():null;},quality(){return {name:
   get senseOn(){return senseOn;},
   hasPow,grantPow:grantPower,powers(){return [...POWERS];},doPower,worldId:WORLDID,
   nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},
-  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},npcN(){return npcs.length;},playing(){return playing;}};
+  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},npcN(){return npcs.length;},isleN(){return ISLES.length;},playing(){return playing;}};
 })();
 
 /* graphics preset selector on the title screen */
