@@ -5826,8 +5826,8 @@ const QPRESETS={
  performance:{label:"Performance",pr:1.0,shadows:false,shadowMap:1024,postfx:false,bloom:0.0,exposure:0.92,grass:false,grassScale:0,vfx:0.5,weather:0},
  balanced:{label:"Balanced",pr:MOBILE?1.0:1.25,shadows:true,shadowMap:1024,postfx:true,bloom:0.4,exposure:0.88,grass:true,grassScale:0.6,vfx:0.9,weather:0.6},
  high:{label:"High",pr:MOBILE?1.25:1.6,shadows:true,shadowMap:2048,postfx:true,bloom:0.5,exposure:0.86,grass:true,grassScale:1.0,vfx:1.0,weather:1.0},
- ultra:{label:"Ultra",pr:MOBILE?1.5:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.6,exposure:0.85,grass:true,grassScale:1.4,vfx:1.3,weather:1.3},
- cinematic:{label:"Cinematic",pr:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.72,exposure:0.84,grass:true,grassScale:1.8,vfx:1.6,weather:1.6},
+ ultra:{label:"Ultra",pr:MOBILE?1.5:2.0,shadows:true,shadowMap:2048,postfx:true,bloom:0.6,exposure:0.85,grass:true,grassScale:1.4,vfx:1.3,weather:1.3},
+ cinematic:{label:"Cinematic",pr:2.0,shadows:true,shadowMap:2048,postfx:true,bloom:0.72,exposure:0.84,grass:true,grassScale:1.8,vfx:1.6,weather:1.6},
 };
 function autoQuality(){try{const dm=navigator.deviceMemory||4,hc=navigator.hardwareConcurrency||4;
  if(MOBILE){return (dm<=3||hc<=4)?"performance":"balanced";}
@@ -6263,6 +6263,46 @@ function updWeather(dt){if(!weatherPts)return;var p=weatherPts.geometry.attribut
   if(p[j+2]<cz-hz)p[j+2]+=weatherBox.z;else if(p[j+2]>cz+hz)p[j+2]-=weatherBox.z;
   if(p[j+1]<cy-4)p[j+1]=cy+hy;else if(p[j+1]>cy+hy)p[j+1]=cy-2;}
  weatherPts.geometry.attributes.position.needsUpdate=true;}
+/* ===== NPCs / PEOPLE (ambient wandering villagers) ===== */
+const npcs=[];
+function makeNPC(cloth,skin,hairc){var g=new THREE.Group();
+ var mB=new THREE.MeshStandardMaterial({color:cloth,roughness:.85,metalness:.05});
+ var mS=new THREE.MeshStandardMaterial({color:skin,roughness:.7});
+ var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.34,0.9,10),mB);torso.position.y=1.15;torso.castShadow=true;g.add(torso);
+ var head=new THREE.Mesh(new THREE.SphereGeometry(0.26,14,12),mS);head.position.y=1.82;head.castShadow=true;g.add(head);
+ var hair=new THREE.Mesh(new THREE.SphereGeometry(0.285,12,10),new THREE.MeshStandardMaterial({color:hairc,roughness:.9}));hair.position.y=1.9;hair.scale.y=0.66;g.add(hair);
+ var legM=new THREE.MeshStandardMaterial({color:0x2f3a52,roughness:.9});
+ var arms=[];
+ for(var sdir=-1;sdir<=1;sdir+=2){
+  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.085,0.78,8),legM);leg.position.set(0.12*sdir,0.4,0);leg.castShadow=true;g.add(leg);
+  var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.07,0.72,8),mB);arm.position.set(0.345*sdir,1.2,0);arm.rotation.z=0.18*sdir;arm.castShadow=true;g.add(arm);arms.push(arm);}
+ g.userData.arms=arms;return g;}
+function spawnNPCs(){try{
+ var pal=[[0x6fa8dc,0x8d5a3a,0x241a12],[0xe06666,0xc98a5e,0x1a1410],[0xf6b26b,0x7a4a2c,0x2a1d12],[0x93c47d,0x9a6a44,0x201812],[0x8e7cc3,0x6f4426,0x120f0c],[0xd5a6bd,0xb07a50,0x2e2016],[0x76a5af,0x85552f,0x1c1510],[0xffd45a,0x9a6a44,0x241a12]];
+ var count=(WORLDID==="nexus")?9:6;
+ for(var i=0;i<count;i++){
+  var placed=false;
+  for(var tryi=0;tryi<10&&!placed;tryi++){
+   var ang=Math.random()*6.283,rad=4+Math.random()*13;
+   var x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;var y=supportAt(x,z);
+   if(y===null)continue;
+   var c=pal[i%pal.length];var npc=makeNPC(c[0],c[1],c[2]);npc.position.set(x,y,z);npc.rotation.y=Math.random()*6.283;scene.add(npc);
+   npcs.push({g:npc,tx:x,tz:z,t:Math.random()*3,spd:0.7+Math.random()*0.7,ph:Math.random()*6.283,moving:false});placed=true;}
+ }
+}catch(e){console.warn("npc",e);}}
+function updNPCs(dt){var now=performance.now()*0.001;
+ for(var i=0;i<npcs.length;i++){var n=npcs[i],g=n.g;
+  var pdx=player.pos.x-g.position.x,pdz=player.pos.z-g.position.z,pd=Math.hypot(pdx,pdz);
+  if(pd<5.5){g.rotation.y=Math.atan2(pdx,pdz);n.moving=false;
+   if(g.userData.arms){g.userData.arms[0].rotation.x=Math.sin(now*3)*0.3;g.userData.arms[1].rotation.x=-Math.sin(now*3)*0.3;}continue;}
+  n.t-=dt;
+  if(n.t<=0){var a=Math.random()*6.283,r=4+Math.random()*13;n.tx=Math.cos(a)*r;n.tz=Math.sin(a)*r;n.t=3+Math.random()*4;}
+  var dx=n.tx-g.position.x,dz=n.tz-g.position.z,d=Math.hypot(dx,dz);
+  if(d>0.6){var vx=dx/d*n.spd,vz=dz/d*n.spd,nx=g.position.x+vx*dt,nz=g.position.z+vz*dt,gy=supportAt(nx,nz);
+   if(gy!==null){g.position.x=nx;g.position.z=nz;g.position.y=gy;g.rotation.y=Math.atan2(vx,vz);n.moving=true;
+    if(g.userData.arms){var sw=Math.sin(now*6+n.ph)*0.5;g.userData.arms[0].rotation.x=sw;g.userData.arms[1].rotation.x=-sw;}}
+   else{n.t=0;n.moving=false;}}
+  else n.moving=false;}}
 
 /* ================= HUD ================= */
 const H={hearts:hc('hearts'),energy:hc('energy'),relics:hc('relics'),sigils:hc('sigils'),obj:hc('obj'),
@@ -6529,7 +6569,7 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass=new THREE.ShaderPass(THREE.FXAAShader);const pr=renderer.getPixelRatio();
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
-initFX();applyQuality();buildWeather();
+initFX();applyQuality();buildWeather();spawnNPCs();
 
 loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
 if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
@@ -6621,7 +6661,10 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(0.05,clock.getDelta());
   update(dt);updCam(dt);
   if(composer&&CBQ.postfx&&!renderer.xr.isPresenting)composer.render();else renderer.render(scene,camera);
   if(player.dashT>0&&(CBQ.vfx||1)>=0.8){var _dc=hasPow('miragedash')?0xd79cff:0x5fd0ff;var _tm=new THREE.Mesh(pgeo,new THREE.MeshBasicMaterial({color:_dc,transparent:true,opacity:0.7}));_tm.position.set(player.pos.x,player.pos.y+0.7,player.pos.z);_tm.scale.setScalar(1.3);scene.add(_tm);parts.push({m:_tm,v:new THREE.Vector3(0,0.3,0),life:0.3,l0:0.3});}
-  updParts(dt);updRings(dt);updWeather(dt);});
+  updParts(dt);updRings(dt);updWeather(dt);updNPCs(dt);});
+/* free GPU resources on navigation so hopping between worlds does not exhaust memory */
+function cbTeardown(){try{renderer.setAnimationLoop(null);if(typeof composer!=="undefined"&&composer&&composer.passes){composer.passes.forEach(function(ps){if(ps.dispose)try{ps.dispose();}catch(e){}});}if(weatherPts){weatherPts.geometry.dispose();weatherPts.material.dispose();}renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();}catch(e){}}
+addEventListener("pagehide",cbTeardown);addEventListener("beforeunload",cbTeardown);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(bloomPass)bloomPass.setSize(innerWidth,innerHeight);
     if(fxaaPass)fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}});
@@ -6631,7 +6674,7 @@ window.__CB={environment(){return ENV?ENV.stats():null;},quality(){return {name:
   get senseOn(){return senseOn;},
   hasPow,grantPow:grantPower,powers(){return [...POWERS];},doPower,worldId:WORLDID,
   nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},
-  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},playing(){return playing;}};
+  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},npcN(){return npcs.length;},playing(){return playing;}};
 })();
 
 /* graphics preset selector on the title screen */
