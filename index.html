@@ -67,6 +67,8 @@
   .card:hover{transform:translateY(-4px);box-shadow:0 26px 54px #00000070;}
   .thumb{height:158px;position:relative;overflow:hidden;}
   .thumb canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s;}
+  .card:hover .thumb img{transform:scale(1.06);}
   .num{position:absolute;top:10px;left:12px;z-index:2;font-size:12px;font-weight:bold;letter-spacing:2px;
     background:rgba(8,18,30,.6);padding:4px 10px;border-radius:999px;color:#eaf7ff;}
   .done{position:absolute;top:10px;right:12px;z-index:2;background:var(--teal);color:#06321f;font-weight:bold;
@@ -216,7 +218,7 @@ const KEY='cloudboy:done:';
 function done(id){try{return localStorage.getItem(KEY+id)==='1';}catch(e){return false;}}
 
 /* ---------- rich sky thumbnail (gradient + sun + clouds + island) ---------- */
-function paintThumb(cv,top,bot){
+function paintThumb(cv,top,bot){ if(!cv)return;
   const x=cv.getContext('2d');const w=cv.width=(cv.clientWidth||400)*(window.devicePixelRatio>1?1.3:1),h=cv.height=158*(window.devicePixelRatio>1?1.3:1);
   const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,w,h);
   // sun glow
@@ -240,7 +242,7 @@ let firstIncomplete=null, doneCount=0;
 WORLDS.forEach(c=>{
   const isDone=done(c.id); if(isDone)doneCount++; else if(firstIncomplete===null)firstIncomplete=c;
   const a=document.createElement('a');a.className='card'+(isDone?' complete':'');a.href=c.url;
-  a.innerHTML=`<div class="thumb"><canvas></canvas><span class="num">${c.rn}</span><span class="done">✓ Cleared</span></div>
+  a.innerHTML=`<div class="thumb"><img src="assets/worlds/${c.id}.jpg" alt="${c.title}" loading="lazy"><span class="num">${c.rn}</span><span class="done">✓ Cleared</span></div>
     <div class="body"><div class="wtitle">${c.title}</div><div class="wtag">${c.tag}</div>
     <div class="wdesc">${c.desc}</div>
     <div class="wmeta">${c.chips.map(k=>`<span class="chip">${k}</span>`).join('')}</div>
