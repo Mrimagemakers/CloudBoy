@@ -80,6 +80,10 @@
   #rotate .ri{font-size:52px;animation:rot 2.4s ease-in-out infinite;}
   @keyframes rot{0%,55%{transform:rotate(0)}75%,100%{transform:rotate(-90deg)}}
   @media (pointer:coarse) and (orientation:portrait){#rotate{display:flex;}}
+  .gfxrow{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;justify-content:center;align-items:center;}
+  .gfxlbl{font-size:10px;letter-spacing:2px;color:#8fb4cf;margin-right:4px;}
+  .gfxbtn{background:rgba(7,16,26,.6);border:1px solid #ffffff22;color:#cfe6f5;border-radius:8px;padding:5px 10px;font:bold 11px 'Trebuchet MS';cursor:pointer;}
+  .gfxbtn.on{border-color:#7fd8ff;color:#fff;background:#13395a;}
 </style>
 </head>
 <body>
@@ -121,6 +125,7 @@
   <p>The <b>Nexus</b> is the dimension where all Nine Worlds meet. Roam the central isle, then step into any glowing <b>portal</b> to travel to that world. Every power Oliver earns from a world's guardian carries back here and into every other dimension.</p>
   <div class="diffrow" id="diffs"></div>
   <div class="ctrls" id="ctrls"></div>
+  <div class="gfxrow" id="gfx"></div>
   <button class="btn" id="begin">◈ Enter the Nexus</button>
   <p class="sm">Runs in your browser · On Meta Quest, open this page and tap <b>Enter VR</b>.</p>
 </div>
@@ -5817,6 +5822,27 @@ const MODEL_H=1.9, VOID_Y=-40;
 /* ================= RENDERER ================= */
 const app=document.getElementById('app');
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
+/* ================= ADAPTIVE GRAPHICS QUALITY ================= */
+const QPRESETS={
+ performance:{label:"Performance",pr:1.0,shadows:false,shadowMap:1024,postfx:false,bloom:0.0,exposure:0.92,grass:false,grassScale:0},
+ balanced:{label:"Balanced",pr:MOBILE?1.0:1.25,shadows:true,shadowMap:1024,postfx:true,bloom:0.4,exposure:0.88,grass:true,grassScale:0.6},
+ high:{label:"High",pr:MOBILE?1.25:1.6,shadows:true,shadowMap:2048,postfx:true,bloom:0.5,exposure:0.86,grass:true,grassScale:1.0},
+ ultra:{label:"Ultra",pr:MOBILE?1.5:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.6,exposure:0.85,grass:true,grassScale:1.4},
+ cinematic:{label:"Cinematic",pr:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.72,exposure:0.84,grass:true,grassScale:1.8},
+};
+function autoQuality(){try{const dm=navigator.deviceMemory||4,hc=navigator.hardwareConcurrency||4;
+ if(MOBILE){return (dm<=3||hc<=4)?"performance":"balanced";}
+ if(dm>=8&&hc>=8)return "ultra"; if(dm>=6&&hc>=6)return "high"; return "balanced";}catch(e){return MOBILE?"balanced":"high";}}
+const QKEY="cloudboy:quality";
+let QNAME=(function(){try{const v=localStorage.getItem(QKEY);return (v&&QPRESETS[v])?v:autoQuality();}catch(e){return autoQuality();}})();
+let CBQ=QPRESETS[QNAME];
+function applyQuality(){try{renderer.setPixelRatio(Math.min(devicePixelRatio||1,CBQ.pr));renderer.setSize(innerWidth,innerHeight);
+ renderer.toneMappingExposure=CBQ.exposure;renderer.shadowMap.enabled=CBQ.shadows;
+ if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;} sun.shadow.mapSize.set(CBQ.shadowMap,CBQ.shadowMap);
+ if(bloomPass)bloomPass.strength=CBQ.bloom;
+ if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(fxaaPass)fxaaPass.material.uniforms["resolution"].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}
+ }catch(e){console.warn("applyQuality",e);}}
+function setQuality(name){if(!QPRESETS[name])return;QNAME=name;CBQ=QPRESETS[name];try{localStorage.setItem(QKEY,name);}catch(e){} applyQuality();}
 const WORLDID='nexus';/*world-id*/
 const WORLDNAME='The Nexus';
 const LUSH=['trotopia','stratopia','mesopia','inesia','nexus'].includes(WORLDID);
@@ -5845,12 +5871,12 @@ function showStory(){const s=STORY[WORLDID];if(!s||!s.beat)return;if(!storyEl){s
  storyEl.innerHTML='<div class="sw">'+(s.who||"Nimbus")+'</div><div class="sb">'+s.beat+'</div>';storyEl.classList.add("show");storyT=9;}
 function hideStory(){if(storyEl)storyEl.classList.remove("show");storyT=0;}
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.5:2));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, CBQ.pr));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=0.86;
-renderer.shadowMap.enabled=true;
+renderer.toneMappingExposure=CBQ.exposure;
+renderer.shadowMap.enabled=CBQ.shadows;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.xr.enabled=true;
 app.appendChild(renderer.domElement);
@@ -5866,7 +5892,7 @@ scene.fog=new THREE.Fog(0xd3d8c6,48,440);
 const hemi=new THREE.HemisphereLight(0xdfe6d2,0x47463a,0.55); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b0,1.55);
 sun.position.set(-70,96,-30); sun.castShadow=true;
-sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);
+sun.shadow.mapSize.set(CBQ.shadowMap,CBQ.shadowMap);
 sun.shadow.camera.near=10; sun.shadow.camera.far=520;
 sun.shadow.camera.left=-120; sun.shadow.camera.right=120;
 sun.shadow.camera.top=120; sun.shadow.camera.bottom=-120;
@@ -5977,7 +6003,7 @@ const bladeTex=(function(){const c=document.createElement('canvas');c.width=16;c
   const t=new THREE.CanvasTexture(c);return t;})();
 const bladeGeo=new THREE.PlaneGeometry(0.55,0.65);
 const bladeMat=new THREE.MeshStandardMaterial({map:bladeTex,alphaTest:0.45,side:THREE.DoubleSide,roughness:1});
-function addGrass(group,topR,topY){const n=Math.min(240,Math.floor(topR*topR*0.45));if(n<8)return;
+function addGrass(group,topR,topY){const gs=(CBQ.grassScale||1);const n=Math.min(Math.floor(240*gs),Math.floor(topR*topR*0.45*gs));if(n<8)return;
   const inst=new THREE.InstancedMesh(bladeGeo,bladeMat,n*2);const d=new THREE.Object3D();let idx=0;
   for(let i=0;i<n;i++){const a=Math.random()*6.28,rr=Math.sqrt(Math.random())*topR*0.9,px=Math.cos(a)*rr,pz=Math.sin(a)*rr,h=0.55+Math.random()*0.75;
     for(let k=0;k<2;k++){d.position.set(px,topY+0.3*h,pz);d.rotation.set(0,a+k*1.57,0);d.scale.set(1,h/0.65,1);d.updateMatrix();inst.setMatrixAt(idx++,d.matrix);}}
@@ -6035,7 +6061,7 @@ function terracedIsland(cx,cz,topY,topR){
     const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(0.35+Math.random()*0.7,0),new THREE.MeshStandardMaterial({map:rockTex.clone(),roughness:1}));
     rk.position.set(Math.cos(a)*rr,topY+0.05,Math.sin(a)*rr);rk.rotation.set(Math.random(),Math.random(),Math.random());rk.castShadow=true;g.add(rk);}
   if(ENV)ENV.reshape(g,cx,cz,topY,topR);
-  if(!MOBILE&&LUSH)addGrass(g,topR,topY);
+  if(CBQ.grass&&LUSH)addGrass(g,topR,topY);
   scene.add(g);
   solids.push({kind:'disc',x:cx,z:cz,y:topY,r:topR-0.6});
   return {g,cx,cz,topY,topR};
@@ -6471,11 +6497,11 @@ function defeat(){boss.dead=true;boss.active=false;boss.g.visible=false;H.boss.s
 
 /* ================= POST-FX (cinematic: bloom + color grade + FXAA) ================= */
 let composer=null,bloomPass=null,fxaaPass=null;
-const FX_ON=!MOBILE && !!THREE.EffectComposer;
+const FX_ON=CBQ.postfx && !!THREE.EffectComposer;
 function initFX(){ if(!FX_ON)return;
   composer=new THREE.EffectComposer(renderer);
   composer.addPass(new THREE.RenderPass(scene,camera));
-  bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.5,0.7,0.85); composer.addPass(bloomPass);
+  bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),CBQ.bloom,0.7,0.85); composer.addPass(bloomPass);
   const grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:1.12},uContrast:{value:1.06},uWarm:{value:0.022}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uSat,uContrast,uWarm;'+
@@ -6487,7 +6513,7 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass=new THREE.ShaderPass(THREE.FXAAShader);const pr=renderer.getPixelRatio();
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
-initFX();
+initFX();applyQuality();
 
 loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
 if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
@@ -6578,12 +6604,12 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(0.05,clock.getDelta());
   for(const m of waters){m.map.offset.x+=dt*0.03;m.map.offset.y+=dt*0.02;}
   sunSprite.position.set(camera.position.x-500,420,camera.position.z-900);
   update(dt);updCam(dt);
-  if(composer&&!renderer.xr.isPresenting)composer.render();else renderer.render(scene,camera);
+  if(composer&&CBQ.postfx&&!renderer.xr.isPresenting)composer.render();else renderer.render(scene,camera);
   updParts(dt);});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(bloomPass)bloomPass.setSize(innerWidth,innerHeight);
     if(fxaaPass)fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}});
-window.__CB={environment(){return ENV?ENV.stats():null;},player,pivot,relics,boss,fragment,start,TIERS,
+window.__CB={environment(){return ENV?ENV.stats():null;},quality(){return {name:QNAME,pr:renderer.getPixelRatio(),shadows:renderer.shadowMap.enabled,shadowMap:sun.shadow.mapSize.x,bloom:bloomPass?bloomPass.strength:0,exposure:renderer.toneMappingExposure,useComposer:!!(composer&&CBQ.postfx)};},setQuality,QPRESETS,player,pivot,relics,boss,fragment,start,TIERS,
   giveRelics(){relics.forEach(r=>{if(!r.got){r.got=true;r.m.visible=false;relicN++;}});},
   forceBoss(){relicN=3;player.pos.copy(fragment.pos);tryRestore();},
   get senseOn(){return senseOn;},
@@ -6591,6 +6617,13 @@ window.__CB={environment(){return ENV?ENV.stats():null;},player,pivot,relics,bos
   nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},
   tp(x,z){player.pos.set(x,player.pos.y,z);}};
 })();
+
+/* graphics preset selector on the title screen */
+(function(){var g=document.getElementById("gfx");if(!g||!window.__CB||!__CB.QPRESETS)return;var P=__CB.QPRESETS,cur=__CB.quality().name;
+ g.innerHTML='<span class="gfxlbl">GRAPHICS</span>';
+ Object.keys(P).forEach(function(k){var b=document.createElement("button");b.className="gfxbtn"+(k===cur?" on":"");b.textContent=P[k].label;
+  b.addEventListener("click",function(){__CB.setQuality(k);var all=g.querySelectorAll(".gfxbtn");for(var i=0;i<all.length;i++)all[i].classList.remove("on");b.classList.add("on");});
+  g.appendChild(b);});})();
 </script>
 <script>(function(){var ID='nexus';
 var b=document.createElement('a');b.href='../index.html';b.textContent='◀ Hub';
