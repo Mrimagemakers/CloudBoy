@@ -5824,11 +5824,11 @@ const app=document.getElementById('app');
 const MOBILE=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<560;
 /* ================= ADAPTIVE GRAPHICS QUALITY ================= */
 const QPRESETS={
- performance:{label:"Performance",pr:1.0,shadows:false,shadowMap:1024,postfx:false,bloom:0.0,exposure:0.92,grass:false,grassScale:0,vfx:0.5},
- balanced:{label:"Balanced",pr:MOBILE?1.0:1.25,shadows:true,shadowMap:1024,postfx:true,bloom:0.4,exposure:0.88,grass:true,grassScale:0.6,vfx:0.9},
- high:{label:"High",pr:MOBILE?1.25:1.6,shadows:true,shadowMap:2048,postfx:true,bloom:0.5,exposure:0.86,grass:true,grassScale:1.0,vfx:1.0},
- ultra:{label:"Ultra",pr:MOBILE?1.5:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.6,exposure:0.85,grass:true,grassScale:1.4,vfx:1.3},
- cinematic:{label:"Cinematic",pr:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.72,exposure:0.84,grass:true,grassScale:1.8,vfx:1.6},
+ performance:{label:"Performance",pr:1.0,shadows:false,shadowMap:1024,postfx:false,bloom:0.0,exposure:0.92,grass:false,grassScale:0,vfx:0.5,weather:0},
+ balanced:{label:"Balanced",pr:MOBILE?1.0:1.25,shadows:true,shadowMap:1024,postfx:true,bloom:0.4,exposure:0.88,grass:true,grassScale:0.6,vfx:0.9,weather:0.6},
+ high:{label:"High",pr:MOBILE?1.25:1.6,shadows:true,shadowMap:2048,postfx:true,bloom:0.5,exposure:0.86,grass:true,grassScale:1.0,vfx:1.0,weather:1.0},
+ ultra:{label:"Ultra",pr:MOBILE?1.5:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.6,exposure:0.85,grass:true,grassScale:1.4,vfx:1.3,weather:1.3},
+ cinematic:{label:"Cinematic",pr:2.0,shadows:true,shadowMap:4096,postfx:true,bloom:0.72,exposure:0.84,grass:true,grassScale:1.8,vfx:1.6,weather:1.6},
 };
 function autoQuality(){try{const dm=navigator.deviceMemory||4,hc=navigator.hardwareConcurrency||4;
  if(MOBILE){return (dm<=3||hc<=4)?"performance":"balanced";}
@@ -6257,6 +6257,36 @@ const rings=[];const _ringGeo=new THREE.RingGeometry(0.85,1.0,30);
 function ringPulse(pos,color,maxR,life){if((CBQ.vfx||1)<=0.01)return;var m=new THREE.Mesh(_ringGeo,new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:0.85,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.set(pos.x,pos.y+0.08,pos.z);scene.add(m);rings.push({m:m,t:0,life:life||0.5,maxR:maxR||4});}
 function updRings(dt){for(var i=rings.length-1;i>=0;i--){var r=rings[i];r.t+=dt;var k=r.t/r.life;var sc=0.4+k*r.maxR;r.m.scale.set(sc,sc,sc);r.m.material.opacity=Math.max(0,0.85*(1-k));if(k>=1){scene.remove(r.m);r.m.material.dispose();rings.splice(i,1);}}}
 function dust(pos,impact){var vf=(CBQ.vfx||1);var n=Math.round((4+impact*12)*vf);for(var i=0;i<n;i++){var m=new THREE.Mesh(pgeo,new THREE.MeshBasicMaterial({color:0xe8f0e0,transparent:true,opacity:0.8}));m.position.set(pos.x,pos.y+0.1,pos.z);m.scale.setScalar(0.6+Math.random()*0.9);scene.add(m);var a=Math.random()*6.28,sp=1.2+impact*3.2;parts.push({m:m,v:new THREE.Vector3(Math.cos(a)*sp,0.4+Math.random()*0.7,Math.sin(a)*sp),life:0.5+Math.random()*0.3,l0:0.8});}}
+/* ===== WEATHER / ATMOSPHERE (per-world ambient particles) ===== */
+const WEATHER={
+ trotopia:{type:"pollen",n:260,color:0xeaf0c0,size:0.5,fall:0.6,drift:1.4,up:0.3},
+ stratopia:{type:"wisp",n:240,color:0xffffff,size:0.7,fall:0.5,drift:1.2,up:0.4},
+ thermesia:{type:"ember",n:240,color:0xffc46a,size:0.5,fall:-0.4,drift:0.8,up:1.2},
+ inesia:{type:"spark",n:240,color:0xbfa8ff,size:0.5,fall:0.3,drift:1.6,up:0.6},
+ magnopia:{type:"spark",n:240,color:0x8fd8ff,size:0.5,fall:0.4,drift:1.4,up:0.5},
+ mesopia:{type:"pollen",n:300,color:0xcfe89a,size:0.6,fall:0.7,drift:1.6,up:0.2},
+ extopia:{type:"snow",n:440,color:0xffffff,size:0.7,fall:2.4,drift:1.2,up:0},
+ core:{type:"ember",n:300,color:0xff8a3a,size:0.6,fall:-0.6,drift:1.0,up:1.6},
+ heavens:{type:"spark",n:260,color:0xeaf6ff,size:0.6,fall:0.3,drift:1.0,up:0.5},
+ nexus:{type:"wisp",n:260,color:0xdfeffb,size:0.6,fall:0.4,drift:1.2,up:0.4},
+};
+let weatherPts=null,weatherData=null;const weatherBox={x:72,y:46,z:72};
+function buildWeather(){try{var w=WEATHER[WORLDID]||WEATHER.nexus;var ws=(CBQ.weather||0);if(ws<=0||!w)return;
+ var n=Math.round(w.n*ws);var g=new THREE.BufferGeometry();var pos=new Float32Array(n*3);var vel=new Float32Array(n*3);
+ var cx=player.pos.x,cy=player.pos.y,cz=player.pos.z;
+ for(var i=0;i<n;i++){pos[i*3]=cx+(Math.random()-0.5)*weatherBox.x;pos[i*3+1]=cy+Math.random()*weatherBox.y;pos[i*3+2]=cz+(Math.random()-0.5)*weatherBox.z;
+  vel[i*3]=(Math.random()-0.5)*w.drift;vel[i*3+1]=w.up*Math.random()-w.fall*(0.6+Math.random()*0.8);vel[i*3+2]=(Math.random()-0.5)*w.drift;}
+ g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ var add=(w.type==="ember"||w.type==="spark");
+ var mat=new THREE.PointsMaterial({color:w.color,size:w.size,transparent:true,opacity:add?0.9:0.7,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,sizeAttenuation:true});
+ weatherPts=new THREE.Points(g,mat);weatherPts.frustumCulled=false;scene.add(weatherPts);weatherData={n:n,vel:vel,w:w};}catch(e){console.warn("weather",e);}}
+function updWeather(dt){if(!weatherPts)return;var p=weatherPts.geometry.attributes.position.array,v=weatherData.vel,n=weatherData.n;
+ var cx=player.pos.x,cy=player.pos.y,cz=player.pos.z,hx=weatherBox.x/2,hz=weatherBox.z/2,hy=weatherBox.y;
+ for(var i=0;i<n;i++){var j=i*3;p[j]+=v[j]*dt;p[j+1]+=v[j+1]*dt;p[j+2]+=v[j+2]*dt;
+  if(p[j]<cx-hx)p[j]+=weatherBox.x;else if(p[j]>cx+hx)p[j]-=weatherBox.x;
+  if(p[j+2]<cz-hz)p[j+2]+=weatherBox.z;else if(p[j+2]>cz+hz)p[j+2]-=weatherBox.z;
+  if(p[j+1]<cy-4)p[j+1]=cy+hy;else if(p[j+1]>cy+hy)p[j+1]=cy-2;}
+ weatherPts.geometry.attributes.position.needsUpdate=true;}
 
 /* ================= HUD ================= */
 const H={hearts:hc('hearts'),energy:hc('energy'),relics:hc('relics'),sigils:hc('sigils'),obj:hc('obj'),
@@ -6518,7 +6548,7 @@ function initFX(){ if(!FX_ON)return;
   fxaaPass=new THREE.ShaderPass(THREE.FXAAShader);const pr=renderer.getPixelRatio();
   fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));composer.addPass(fxaaPass);
 }
-initFX();applyQuality();
+initFX();applyQuality();buildWeather();
 
 loadTerrainTex();if(LUSH||WORLDID==='nexus'||!ENV)loadNature();
 if(ENV){try{ENV.apply({scene,renderer,hemi,sun,fill,skyMat,sunSprite,clouds,terrainMats,waterfalls,waters,composer});}catch(err){console.warn('Cinematic environment layer:',err);}}
@@ -6611,7 +6641,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(0.05,clock.getDelta());
   update(dt);updCam(dt);
   if(composer&&CBQ.postfx&&!renderer.xr.isPresenting)composer.render();else renderer.render(scene,camera);
   if(player.dashT>0&&(CBQ.vfx||1)>=0.8){var _dc=hasPow('miragedash')?0xd79cff:0x5fd0ff;var _tm=new THREE.Mesh(pgeo,new THREE.MeshBasicMaterial({color:_dc,transparent:true,opacity:0.7}));_tm.position.set(player.pos.x,player.pos.y+0.7,player.pos.z);_tm.scale.setScalar(1.3);scene.add(_tm);parts.push({m:_tm,v:new THREE.Vector3(0,0.3,0),life:0.3,l0:0.3});}
-  updParts(dt);updRings(dt);});
+  updParts(dt);updRings(dt);updWeather(dt);});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
   if(composer){composer.setSize(innerWidth,innerHeight);const pr=renderer.getPixelRatio();if(bloomPass)bloomPass.setSize(innerWidth,innerHeight);
     if(fxaaPass)fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr),1/(innerHeight*pr));}});
@@ -6621,7 +6651,7 @@ window.__CB={environment(){return ENV?ENV.stats():null;},quality(){return {name:
   get senseOn(){return senseOn;},
   hasPow,grantPow:grantPower,powers(){return [...POWERS];},doPower,worldId:WORLDID,
   nat(){return {protos:treeProtos.length,rock:!!rockProto,done:realNatureDone,spots:forestSpots.length};},
-  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},playing(){return playing;}};
+  tp(x,z){player.pos.set(x,player.pos.y,z);},vfxCount(){return {parts:parts.length,rings:rings.length};},weatherN(){return weatherPts?weatherData.n:0;},playing(){return playing;}};
 })();
 
 /* graphics preset selector on the title screen */
